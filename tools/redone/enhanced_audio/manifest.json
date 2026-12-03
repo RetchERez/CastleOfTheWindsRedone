@@ -1,0 +1,924 @@
+{
+  "music": {
+    "title": {
+      "source": "rpgchip01_title_screen.mid",
+      "author": "Aureolus_Omicron",
+      "seconds": 53.32,
+      "notes": 1176,
+      "loop": true
+    },
+    "hamlet": {
+      "source": "Midi files/04. Peaceful Village MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 85.55,
+      "notes": 1001,
+      "loop": true
+    },
+    "bjarnarhaven": {
+      "source": "Midi files/08. Wood Forest Town MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 59.43,
+      "notes": 846,
+      "loop": true
+    },
+    "crossroads": {
+      "source": "Midi files/02. Lively City MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 64.63,
+      "notes": 971,
+      "loop": true
+    },
+    "story_loss": {
+      "source": "rpgchip02_bittersweet_story.mid",
+      "author": "Aureolus_Omicron",
+      "seconds": 106.65,
+      "notes": 719,
+      "loop": false
+    },
+    "story_shade": {
+      "source": "Midi files/28. Holy Sanctuary MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 74.67,
+      "notes": 218,
+      "loop": false
+    },
+    "hrungnir": {
+      "source": "Midi files/16. Battle Theme III MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 85.05,
+      "notes": 2195,
+      "loop": true
+    },
+    "utgardhalok": {
+      "source": "Midi files/24. Battle Theme IV MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 85.23,
+      "notes": 2012,
+      "loop": true
+    },
+    "rungnir": {
+      "source": "Midi files/03. Royal Castle MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 77.15,
+      "notes": 1854,
+      "loop": true
+    },
+    "thrym": {
+      "source": "rpgchip12_the_evil_one.mid",
+      "author": "Aureolus_Omicron",
+      "seconds": 79.99,
+      "notes": 671,
+      "loop": true
+    },
+    "thiassa": {
+      "source": "Midi files/15. Volcanic Crater.mid",
+      "author": "HydroGene",
+      "seconds": 85.55,
+      "notes": 2403,
+      "loop": true
+    },
+    "surtur": {
+      "source": "Midi files/27. The Evil One MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 82.65,
+      "notes": 2067,
+      "loop": true
+    },
+    "ending": {
+      "source": "good_endings.mid",
+      "author": "northivanastan",
+      "seconds": 184.0,
+      "notes": 1020,
+      "loop": false
+    },
+    "death": {
+      "source": "rpgchip15_game_over.mid",
+      "author": "Aureolus_Omicron",
+      "seconds": 24.75,
+      "notes": 65,
+      "loop": false
+    },
+    "optional_mine": {
+      "source": "derelict_0.mid",
+      "author": "northivanastan",
+      "seconds": 160.0,
+      "notes": 551,
+      "loop": true
+    },
+    "optional_fortress": {
+      "source": "death_waltz.mid",
+      "author": "northivanastan",
+      "seconds": 115.2,
+      "notes": 1185,
+      "loop": true
+    },
+    "optional_castle": {
+      "source": "Midi files/06. Hidden Cavern MIDI.mid",
+      "author": "HydroGene",
+      "seconds": 81.83,
+      "notes": 577,
+      "loop": true
+    }
+  },
+  "sfx": {
+    "step": [
+      "step01.wav",
+      "step02.wav"
+    ],
+    "sword": [
+      "sword01.wav",
+      "sword02.wav",
+      "sword03.wav"
+    ],
+    "hit": [
+      "hit01.wav",
+      "hit02.wav"
+    ],
+    "miss": [
+      "miss01.wav",
+      "miss02.wav"
+    ],
+    "door": [
+      "door01.wav",
+      "door02.wav"
+    ],
+    "lock": [
+      "lock01.wav"
+    ],
+    "chest": [
+      "chest01.wav"
+    ],
+    "coin": [
+      "coin01.wav",
+      "coin02.wav"
+    ],
+    "potion": [
+      "potion01.wav",
+      "potion02.wav"
+    ],
+    "scroll": [
+      "scroll01.wav",
+      "scroll02.wav"
+    ],
+    "equip": [
+      "equip01.wav",
+      "equip02.wav"
+    ],
+    "arrow": [
+      "arrow01.wav"
+    ],
+    "drip": [
+      "drip01.wav",
+      "drip02.wav",
+      "drip03.wav"
+    ],
+    "trap": [
+      "trap01.wav",
+      "trap02.wav"
+    ],
+    "fire": [
+      "fire01.wav",
+      "fire02.wav"
+    ],
+    "ice": [
+      "ice01.wav",
+      "ice02.wav"
+    ],
+    "lightning": [
+      "lightning01.wav",
+      "lightning02.wav"
+    ],
+    "heal": [
+      "heal01.wav"
+    ],
+    "teleport": [
+      "teleport01.wav"
+    ],
+    "rat": [
+      "rat01.wav",
+      "rat02.wav"
+    ],
+    "skeleton": [
+      "skeleton01.wav",
+      "skeleton02.wav"
+    ],
+    "giant": [
+      "giant01.wav",
+      "giant02.wav"
+    ],
+    "level": [
+      "level01.wav"
+    ],
+    "death": [
+      "death01.wav"
+    ],
+    "error": [
+      "error01.wav"
+    ],
+    "wind": [
+      "wind01.wav"
+    ],
+    "boss_victory": [
+      "boss_victory01.wav"
+    ],
+    "final_victory": [
+      "final_victory01.wav"
+    ],
+    "door_close": [
+      "door_close01.wav"
+    ],
+    "step_outdoor": [
+      "step_outdoor01.wav",
+      "step_outdoor02.wav"
+    ],
+    "dagger": [
+      "dagger01.wav"
+    ],
+    "armor": [
+      "armor01.wav",
+      "armor02.wav"
+    ],
+    "blunt": [
+      "blunt01.wav"
+    ],
+    "pickup": [
+      "pickup01.wav"
+    ],
+    "drop": [
+      "drop01.wav"
+    ],
+    "stairs": [
+      "stairs01.wav"
+    ],
+    "arrow_ready": [
+      "arrow_ready01.wav"
+    ],
+    "drink": [
+      "drink01.wav"
+    ],
+    "food": [
+      "food01.wav"
+    ],
+    "arcane": [
+      "arcane01.wav"
+    ],
+    "detect": [
+      "detect01.wav"
+    ],
+    "identify": [
+      "identify01.wav"
+    ],
+    "shield": [
+      "shield01.wav"
+    ],
+    "curse": [
+      "curse01.wav"
+    ],
+    "sleep": [
+      "sleep01.wav"
+    ],
+    "slow": [
+      "slow01.wav"
+    ],
+    "transform": [
+      "transform01.wav"
+    ],
+    "summon": [
+      "summon01.wav"
+    ],
+    "enchant": [
+      "enchant01.wav"
+    ],
+    "poison": [
+      "poison01.wav"
+    ],
+    "acid": [
+      "acid01.wav"
+    ],
+    "bat": [
+      "bat01.wav"
+    ],
+    "beast": [
+      "beast01.wav"
+    ],
+    "humanoid": [
+      "humanoid01.wav"
+    ],
+    "undead": [
+      "undead01.wav"
+    ],
+    "spectral": [
+      "spectral01.wav"
+    ],
+    "dragon": [
+      "dragon01.wav"
+    ],
+    "insect": [
+      "insect01.wav"
+    ],
+    "slime": [
+      "slime01.wav"
+    ],
+    "stone": [
+      "stone01.wav"
+    ],
+    "demon": [
+      "demon01.wav"
+    ],
+    "hurt": [
+      "hurt01.wav"
+    ],
+    "cast_fail": [
+      "cast_fail01.wav"
+    ],
+    "monster_death": [
+      "monster_death01.wav"
+    ],
+    "mine_air": [
+      "mine_air01.wav"
+    ],
+    "fortress_air": [
+      "fortress_air01.wav"
+    ],
+    "castle_air": [
+      "castle_air01.wav"
+    ],
+    "outdoor_air": [
+      "outdoor_air01.wav"
+    ]
+  },
+  "sfx_sources": [
+    [
+      "step01.wav",
+      "Tinysized / Jan Schupke",
+      "boots-leather-step-01.wav",
+      "CC0"
+    ],
+    [
+      "step02.wav",
+      "Tinysized / Jan Schupke",
+      "soil-steps-01.wav",
+      "CC0"
+    ],
+    [
+      "sword01.wav",
+      "Tinysized / Jan Schupke",
+      "sword-clash-01.wav",
+      "CC0"
+    ],
+    [
+      "sword02.wav",
+      "Tinysized / Jan Schupke",
+      "sword-clash-03.wav",
+      "CC0"
+    ],
+    [
+      "sword03.wav",
+      "Tinysized / Jan Schupke",
+      "sword-clash-05.wav",
+      "CC0"
+    ],
+    [
+      "hit01.wav",
+      "Tinysized / Jan Schupke",
+      "metal-hammer-hit-01.wav",
+      "CC0"
+    ],
+    [
+      "hit02.wav",
+      "Tinysized / Jan Schupke",
+      "metal-hammer-hit-02.wav",
+      "CC0"
+    ],
+    [
+      "miss01.wav",
+      "Tinysized / Jan Schupke",
+      "tin-whistle-whoosh-01.wav",
+      "CC0"
+    ],
+    [
+      "miss02.wav",
+      "Tinysized / Jan Schupke",
+      "tube-plastic-whoosh-02.wav",
+      "CC0"
+    ],
+    [
+      "door01.wav",
+      "Tinysized / Jan Schupke",
+      "floor-creak-01.wav",
+      "CC0"
+    ],
+    [
+      "door02.wav",
+      "Tinysized / Jan Schupke",
+      "drawer-open-01.wav",
+      "CC0"
+    ],
+    [
+      "lock01.wav",
+      "Tinysized / Jan Schupke",
+      "keyhole-lockbox-turn-01.wav",
+      "CC0"
+    ],
+    [
+      "coin01.wav",
+      "Tinysized / Jan Schupke",
+      "coinflip-01.wav",
+      "CC0"
+    ],
+    [
+      "coin02.wav",
+      "Tinysized / Jan Schupke",
+      "coins-shake-01.wav",
+      "CC0"
+    ],
+    [
+      "potion01.wav",
+      "Tinysized / Jan Schupke",
+      "bottle-glass-uncork-01.wav",
+      "CC0"
+    ],
+    [
+      "potion02.wav",
+      "Tinysized / Jan Schupke",
+      "bottle-clay-uncork-01.wav",
+      "CC0"
+    ],
+    [
+      "scroll01.wav",
+      "Tinysized / Jan Schupke",
+      "book-page-01.wav",
+      "CC0"
+    ],
+    [
+      "scroll02.wav",
+      "Tinysized / Jan Schupke",
+      "book-page-02.wav",
+      "CC0"
+    ],
+    [
+      "equip01.wav",
+      "Tinysized / Jan Schupke",
+      "seax-sheathe-01.wav",
+      "CC0"
+    ],
+    [
+      "equip02.wav",
+      "Tinysized / Jan Schupke",
+      "knife-unsheathe-02.wav",
+      "CC0"
+    ],
+    [
+      "arrow01.wav",
+      "Tinysized / Jan Schupke",
+      "arrow-feathers-01.wav",
+      "CC0"
+    ],
+    [
+      "drip01.wav",
+      "Tinysized / Jan Schupke",
+      "water-drop-01.wav",
+      "CC0"
+    ],
+    [
+      "drip02.wav",
+      "Tinysized / Jan Schupke",
+      "water-drop-02.wav",
+      "CC0"
+    ],
+    [
+      "drip03.wav",
+      "Tinysized / Jan Schupke",
+      "water-drop-03.wav",
+      "CC0"
+    ],
+    [
+      "trap01.wav",
+      "Tinysized / Jan Schupke",
+      "wood-twigs-break-01.wav",
+      "CC0"
+    ],
+    [
+      "trap02.wav",
+      "Tinysized / Jan Schupke",
+      "handcuffs-metal-lock-01.wav",
+      "CC0"
+    ],
+    [
+      "fire01.wav",
+      "Original v0.10 procedural audio",
+      "FIRE01.WAV",
+      "Original project asset"
+    ],
+    [
+      "fire02.wav",
+      "Original v0.10 procedural audio",
+      "FIRE02.WAV",
+      "Original project asset"
+    ],
+    [
+      "ice01.wav",
+      "Original v0.10 procedural audio",
+      "ICE01.WAV",
+      "Original project asset"
+    ],
+    [
+      "ice02.wav",
+      "Original v0.10 procedural audio",
+      "ICE02.WAV",
+      "Original project asset"
+    ],
+    [
+      "lightning01.wav",
+      "Original v0.10 procedural audio",
+      "LIGHTNING01.WAV",
+      "Original project asset"
+    ],
+    [
+      "lightning02.wav",
+      "Original v0.10 procedural audio",
+      "LIGHTNING02.WAV",
+      "Original project asset"
+    ],
+    [
+      "heal01.wav",
+      "Original v0.10 procedural audio",
+      "HEAL01.WAV",
+      "Original project asset"
+    ],
+    [
+      "teleport01.wav",
+      "Original v0.10 procedural audio",
+      "TELEPORT01.WAV",
+      "Original project asset"
+    ],
+    [
+      "rat01.wav",
+      "Original v0.10 procedural audio",
+      "RAT01.WAV",
+      "Original project asset"
+    ],
+    [
+      "rat02.wav",
+      "Original v0.10 procedural audio",
+      "RAT02.WAV",
+      "Original project asset"
+    ],
+    [
+      "skeleton01.wav",
+      "Original v0.10 procedural audio",
+      "SKELETON01.WAV",
+      "Original project asset"
+    ],
+    [
+      "skeleton02.wav",
+      "Original v0.10 procedural audio",
+      "SKELETON02.WAV",
+      "Original project asset"
+    ],
+    [
+      "giant01.wav",
+      "Original v0.10 procedural audio",
+      "GIANT01.WAV",
+      "Original project asset"
+    ],
+    [
+      "giant02.wav",
+      "Original v0.10 procedural audio",
+      "GIANT02.WAV",
+      "Original project asset"
+    ],
+    [
+      "level01.wav",
+      "Original v0.10 procedural audio",
+      "LEVEL01.WAV",
+      "Original project asset"
+    ],
+    [
+      "death01.wav",
+      "Original v0.10 procedural audio",
+      "DEATH01.WAV",
+      "Original project asset"
+    ],
+    [
+      "error01.wav",
+      "Original v0.10 procedural audio",
+      "ERROR01.WAV",
+      "Original project asset"
+    ],
+    [
+      "wind01.wav",
+      "Original v0.10 procedural audio",
+      "WIND01.WAV",
+      "Original project asset"
+    ],
+    [
+      "boss_victory01.wav",
+      "Original project audio",
+      "Synthesized fanfare",
+      "Original project asset"
+    ],
+    [
+      "final_victory01.wav",
+      "Original project audio",
+      "Synthesized fanfare",
+      "Original project asset"
+    ],
+    [
+      "chest01.wav",
+      "Tinysized / Jan Schupke",
+      "drawer-close-01.wav",
+      "CC0"
+    ],
+    [
+      "door_close01.wav",
+      "Tinysized / Jan Schupke",
+      "floor-creak-01.wav",
+      "CC0"
+    ],
+    [
+      "step_outdoor01.wav",
+      "Tinysized / Jan Schupke",
+      "mud-steps-01.wav",
+      "CC0"
+    ],
+    [
+      "step_outdoor02.wav",
+      "Tinysized / Jan Schupke",
+      "mud-steps-03.wav",
+      "CC0"
+    ],
+    [
+      "dagger01.wav",
+      "Tinysized / Jan Schupke",
+      "knife-sheathe-01.wav",
+      "CC0"
+    ],
+    [
+      "armor01.wav",
+      "Tinysized / Jan Schupke",
+      "sword-clash-02.wav",
+      "CC0"
+    ],
+    [
+      "armor02.wav",
+      "Tinysized / Jan Schupke",
+      "sword-clash-04.wav",
+      "CC0"
+    ],
+    [
+      "pickup01.wav",
+      "Tinysized / Jan Schupke",
+      "cloth-pouch-shake-01.wav",
+      "CC0"
+    ],
+    [
+      "drop01.wav",
+      "Tinysized / Jan Schupke",
+      "cloth-pouch-shake-02.wav",
+      "CC0"
+    ],
+    [
+      "stairs01.wav",
+      "Tinysized / Jan Schupke",
+      "boots-leather-jump-01.wav",
+      "CC0"
+    ],
+    [
+      "arrow_ready01.wav",
+      "Tinysized / Jan Schupke",
+      "arrow-grab-from-quiver-01.wav",
+      "CC0"
+    ],
+    [
+      "drink01.wav",
+      "Tinysized / Jan Schupke",
+      "water-vial-fill-01.wav",
+      "CC0"
+    ],
+    [
+      "food01.wav",
+      "Tinysized / Jan Schupke",
+      "apple-cut-01.wav",
+      "CC0"
+    ],
+    [
+      "arcane01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "detect01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "identify01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "shield01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "curse01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "sleep01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "slow01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "transform01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "summon01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "enchant01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "poison01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "acid01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "bat01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "beast01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "humanoid01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "undead01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "spectral01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "dragon01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "insect01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "slime01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "stone01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "demon01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "hurt01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "cast_fail01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "monster_death01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ],
+    [
+      "mine_air01.wav",
+      "Original project audio",
+      "Filtered noise ambience",
+      "Original project asset"
+    ],
+    [
+      "fortress_air01.wav",
+      "Original project audio",
+      "Filtered noise ambience",
+      "Original project asset"
+    ],
+    [
+      "castle_air01.wav",
+      "Original project audio",
+      "Filtered noise ambience",
+      "Original project asset"
+    ],
+    [
+      "outdoor_air01.wav",
+      "Original project audio",
+      "Filtered noise ambience",
+      "Original project asset"
+    ],
+    [
+      "blunt01.wav",
+      "Original project audio",
+      "FM/noise synthesis",
+      "Original project asset"
+    ]
+  ],
+  "encounters": {
+    "hrungnir": {
+      "chapter": 1,
+      "scene": "fortress",
+      "floor": 11,
+      "class": "final"
+    },
+    "utgardhalok": {
+      "chapter": 2,
+      "scene": "castle",
+      "floor": 16,
+      "class": "major"
+    },
+    "rungnir": {
+      "chapter": 2,
+      "scene": "castle",
+      "floor": 18,
+      "class": "major"
+    },
+    "thrym": {
+      "chapter": 2,
+      "scene": "castle",
+      "floor": 20,
+      "class": "major"
+    },
+    "thiassa": {
+      "chapter": 2,
+      "scene": "castle",
+      "floor": 22,
+      "class": "major"
+    },
+    "surtur": {
+      "chapter": 2,
+      "scene": "castle",
+      "floor": 25,
+      "class": "final"
+    }
+  }
+}
