@@ -148,6 +148,7 @@ static const BYTE creature_cue[] = {
 };
 static HINSTANCE instance;
 static HWND relay;
+static HTASK player_task;
 static HMIDIOUT midi;
 static HWAVEOUT wave;
 static HGLOBAL score_handle;
@@ -161,6 +162,7 @@ static UINT music_volume, sfx_volume, ambience_volume;
 static BOOL dungeon_music, footsteps, recording, ended, failed, start_pending;
 static BOOL relay_registered;
 static BOOL packed_bank;
+static BOOL watch_title;
 static UINT prepared_buffers;
 static struct Voice voices[VOICE_COUNT];
 static HFILE music_file = INVALID_FILE;
@@ -438,6 +440,46 @@ static void change_track(UINT requested)
         load_midi_track();
 }
 
+static BOOL title_is_visible(void)
+{
+    HWND window, button;
+    char kind[16];
+    int id;
+    /* Win16 Startup creates the three player controls as Buttons 1 through 3. */
+    for (window = GetWindow(GetDesktopWindow(), GW_CHILD); window;
+         window = GetWindow(window, GW_HWNDNEXT)) {
+        if (GetWindowTask(window) != player_task || !IsWindowVisible(window) || IsIconic(window) ||
+            !GetClassName(window, kind, sizeof(kind)))
+            continue;
+        /* A game dialog above Startup can cover it without destroying it. */
+        if (!lstrcmp(kind, "#32770"))
+            return FALSE;
+        if (lstrcmp(kind, "Startup"))
+            continue;
+        if (!IsWindowEnabled(window))
+            return FALSE;
+        for (id = 1; id <= 3; ++id) {
+            button = GetDlgItem(window, id);
+            if (!button || !IsWindowVisible(button) || !IsWindowEnabled(button))
+                return FALSE;
+        }
+        return TRUE;
+    }
+    return FALSE;
+}
+
+static void update_title(void)
+{
+    BOOL visible;
+    if (!watch_title || (track != TRACK_NONE && track != TRACK_TITLE))
+        return;
+    visible = title_is_visible();
+    if (visible != (track == TRACK_TITLE)) {
+        trace("title-screen", visible, 0);
+        change_track(visible ? TRACK_TITLE : TRACK_NONE);
+    }
+}
+
 static void start_song(UINT looped)
 {
     UINT channel;
@@ -696,10 +738,13 @@ static void audio_event(UINT event, UINT detail)
         defeated = 0;
         ended = FALSE;
         clear_voices(track == TRACK_TITLE);
-        change_track(TRACK_TITLE);
+        watch_title = TRUE;
         break;
     case SCENE:
     case LOAD:
+        watch_title = FALSE;
+        if (track == TRACK_TITLE)
+            trace("title-screen", 0, 0);
         change_map(detail, event == LOAD);
         break;
     case SPELL:
@@ -791,7 +836,9 @@ static void audio_event(UINT event, UINT detail)
 
 static void timer_tick(void)
 {
-    DWORD now = timeGetTime();
+    DWORD now;
+    update_title();
+    now = timeGetTime();
     if (!ended && !boss && !story && area >= AREA_OUTDOOR && (long)(now - next_ambience) >= 0) {
         UINT family = CUE_OUTDOOR_AIR;
         if (area == AREA_DUNGEON) {
@@ -819,8 +866,12 @@ LRESULT FAR PASCAL __export AudioWindow(HWND window, UINT message, WPARAM word, 
             audio_event(word, LOWORD(data));
         else if (message == WM_TIMER)
             timer_tick();
-        else if (music_file != INVALID_FILE)
-            fill_wave();
+        else {
+            if (track == TRACK_TITLE)
+                update_title();
+            if (music_file != INVALID_FILE)
+                fill_wave();
+        }
         if (failed) {
             trace("fallback", word, LOWORD(data));
             close_audio();
@@ -915,6 +966,7 @@ int FAR PASCAL LibMain(HINSTANCE module, WORD data_segment, WORD heap_size, LPST
         close_audio();
         return 0;
     }
+    player_task = GetWindowTask(relay);
 
     format.wf.wFormatTag = WAVE_FORMAT_PCM;
     format.wf.nChannels = 1;

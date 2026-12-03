@@ -21,6 +21,8 @@ with music, while footsteps and ambience use lower levels.
 - Recorded the plucked-string title in both chapters and captured full repeats of the title and town loops
 - Recorded native town music from Hamlet and Crossroads
 - Started both chapters through the original Collection launcher on a private Windows desktop
+- Verified silence during the original startup notice, playback on the Redone title screen, and silence in the Load Saved Game dialog before town music began
+- Checked the Character Creation screen and the main window after canceling a dialog. Neither continued the title music
 - Saved and reloaded in both chapters using the final bank
 - Verified distinct selections for the four Giant Kings, Hrungnir, and Surtur in checkpoint fights. Boss music started on engagement and changed after defeat
 - Verified the ending track started from the ending event in both chapters
