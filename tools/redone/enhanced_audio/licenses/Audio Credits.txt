@@ -1,133 +1,18 @@
-Castle of the Winds I & II - Redone Enhanced Audio
+Castle of the Winds I & II: Redone
+Enhanced Audio v1.2
 By RetchERezzed
 
-CC0 1.0 Universal
-https://creativecommons.org/publicdomain/zero/1.0/
+The custom music and sound effects were created in collaboration with
+ElevenLabs for Castle of the Winds Redone.
 
-MIDI music
+The title uses a plucked-string loop. The score covers town and story
+scenes, the four Giant
+Kings, Hrungnir, Surtur, credits, defeat, and optional dungeon exploration.
+Both starting towns share the same track. Bjarnarhaven has its own music.
 
-Aureolus_Omicron - 15 Melodic RPG Chiptunes
-https://opengameart.org/content/15-melodic-rpg-chiptunes
-HydroGene - High Quality 16-bit RPG Music
-https://hydrogene.itch.io/high-quality-16-bit-music
-northivanastan - Good Endings, Derelict, and Death Waltz
-https://opengameart.org/content/good-endings
-https://opengameart.org/content/derelict
-https://opengameart.org/content/death-waltz
+The effects cover game actions, magic, equipment, combat, creatures, and
+environmental ambience. Music and sound effects are integrated into the
+Redone game audio bank for use with this mod.
 
-Redone track | Original creator | Original MIDI
-title.mid | Aureolus_Omicron | rpgchip01_title_screen.mid
-hamlet.mid | HydroGene | Midi files/04. Peaceful Village MIDI.mid
-bjarnarhaven.mid | HydroGene | Midi files/08. Wood Forest Town MIDI.mid
-crossroads.mid | HydroGene | Midi files/02. Lively City MIDI.mid
-story_loss.mid | Aureolus_Omicron | rpgchip02_bittersweet_story.mid
-story_shade.mid | HydroGene | Midi files/28. Holy Sanctuary MIDI.mid
-hrungnir.mid | HydroGene | Midi files/16. Battle Theme III MIDI.mid
-utgardhalok.mid | HydroGene | Midi files/24. Battle Theme IV MIDI.mid
-rungnir.mid | HydroGene | Midi files/03. Royal Castle MIDI.mid
-thrym.mid | Aureolus_Omicron | rpgchip12_the_evil_one.mid
-thiassa.mid | HydroGene | Midi files/15. Volcanic Crater.mid
-surtur.mid | HydroGene | Midi files/27. The Evil One MIDI.mid
-ending.mid | northivanastan | good_endings.mid
-death.mid | Aureolus_Omicron | rpgchip15_game_over.mid
-optional_mine.mid | northivanastan | derelict_0.mid
-optional_fortress.mid | northivanastan | death_waltz.mid
-optional_castle.mid | HydroGene | Midi files/06. Hidden Cavern MIDI.mid
-
-WAV effects
-
-Jan Schupke (Vehicle) - Fantasy Sound Effects (Tinysized SFX), CC0
-https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx
-
-Redone file | Creator or project source | Original file or method | License
-step01.wav | Tinysized / Jan Schupke | boots-leather-step-01.wav | CC0
-step02.wav | Tinysized / Jan Schupke | soil-steps-01.wav | CC0
-sword01.wav | Tinysized / Jan Schupke | sword-clash-01.wav | CC0
-sword02.wav | Tinysized / Jan Schupke | sword-clash-03.wav | CC0
-sword03.wav | Tinysized / Jan Schupke | sword-clash-05.wav | CC0
-hit01.wav | Tinysized / Jan Schupke | metal-hammer-hit-01.wav | CC0
-hit02.wav | Tinysized / Jan Schupke | metal-hammer-hit-02.wav | CC0
-miss01.wav | Tinysized / Jan Schupke | tin-whistle-whoosh-01.wav | CC0
-miss02.wav | Tinysized / Jan Schupke | tube-plastic-whoosh-02.wav | CC0
-door01.wav | Tinysized / Jan Schupke | floor-creak-01.wav | CC0
-door02.wav | Tinysized / Jan Schupke | drawer-open-01.wav | CC0
-lock01.wav | Tinysized / Jan Schupke | keyhole-lockbox-turn-01.wav | CC0
-coin01.wav | Tinysized / Jan Schupke | coinflip-01.wav | CC0
-coin02.wav | Tinysized / Jan Schupke | coins-shake-01.wav | CC0
-potion01.wav | Tinysized / Jan Schupke | bottle-glass-uncork-01.wav | CC0
-potion02.wav | Tinysized / Jan Schupke | bottle-clay-uncork-01.wav | CC0
-scroll01.wav | Tinysized / Jan Schupke | book-page-01.wav | CC0
-scroll02.wav | Tinysized / Jan Schupke | book-page-02.wav | CC0
-equip01.wav | Tinysized / Jan Schupke | seax-sheathe-01.wav | CC0
-equip02.wav | Tinysized / Jan Schupke | knife-unsheathe-02.wav | CC0
-arrow01.wav | Tinysized / Jan Schupke | arrow-feathers-01.wav | CC0
-drip01.wav | Tinysized / Jan Schupke | water-drop-01.wav | CC0
-drip02.wav | Tinysized / Jan Schupke | water-drop-02.wav | CC0
-drip03.wav | Tinysized / Jan Schupke | water-drop-03.wav | CC0
-trap01.wav | Tinysized / Jan Schupke | wood-twigs-break-01.wav | CC0
-trap02.wav | Tinysized / Jan Schupke | handcuffs-metal-lock-01.wav | CC0
-fire01.wav | Original v0.10 procedural audio | FIRE01.WAV | Original project asset
-fire02.wav | Original v0.10 procedural audio | FIRE02.WAV | Original project asset
-ice01.wav | Original v0.10 procedural audio | ICE01.WAV | Original project asset
-ice02.wav | Original v0.10 procedural audio | ICE02.WAV | Original project asset
-lightning01.wav | Original v0.10 procedural audio | LIGHTNING01.WAV | Original project asset
-lightning02.wav | Original v0.10 procedural audio | LIGHTNING02.WAV | Original project asset
-heal01.wav | Original v0.10 procedural audio | HEAL01.WAV | Original project asset
-teleport01.wav | Original v0.10 procedural audio | TELEPORT01.WAV | Original project asset
-rat01.wav | Original v0.10 procedural audio | RAT01.WAV | Original project asset
-rat02.wav | Original v0.10 procedural audio | RAT02.WAV | Original project asset
-skeleton01.wav | Original v0.10 procedural audio | SKELETON01.WAV | Original project asset
-skeleton02.wav | Original v0.10 procedural audio | SKELETON02.WAV | Original project asset
-giant01.wav | Original v0.10 procedural audio | GIANT01.WAV | Original project asset
-giant02.wav | Original v0.10 procedural audio | GIANT02.WAV | Original project asset
-level01.wav | Original v0.10 procedural audio | LEVEL01.WAV | Original project asset
-death01.wav | Original v0.10 procedural audio | DEATH01.WAV | Original project asset
-error01.wav | Original v0.10 procedural audio | ERROR01.WAV | Original project asset
-wind01.wav | Original v0.10 procedural audio | WIND01.WAV | Original project asset
-boss_victory01.wav | Original project audio | Synthesized fanfare | Original project asset
-final_victory01.wav | Original project audio | Synthesized fanfare | Original project asset
-chest01.wav | Tinysized / Jan Schupke | drawer-close-01.wav | CC0
-door_close01.wav | Tinysized / Jan Schupke | floor-creak-01.wav | CC0
-step_outdoor01.wav | Tinysized / Jan Schupke | mud-steps-01.wav | CC0
-step_outdoor02.wav | Tinysized / Jan Schupke | mud-steps-03.wav | CC0
-dagger01.wav | Tinysized / Jan Schupke | knife-sheathe-01.wav | CC0
-armor01.wav | Tinysized / Jan Schupke | sword-clash-02.wav | CC0
-armor02.wav | Tinysized / Jan Schupke | sword-clash-04.wav | CC0
-pickup01.wav | Tinysized / Jan Schupke | cloth-pouch-shake-01.wav | CC0
-drop01.wav | Tinysized / Jan Schupke | cloth-pouch-shake-02.wav | CC0
-stairs01.wav | Tinysized / Jan Schupke | boots-leather-jump-01.wav | CC0
-arrow_ready01.wav | Tinysized / Jan Schupke | arrow-grab-from-quiver-01.wav | CC0
-drink01.wav | Tinysized / Jan Schupke | water-vial-fill-01.wav | CC0
-food01.wav | Tinysized / Jan Schupke | apple-cut-01.wav | CC0
-arcane01.wav | Original project audio | FM/noise synthesis | Original project asset
-detect01.wav | Original project audio | FM/noise synthesis | Original project asset
-identify01.wav | Original project audio | FM/noise synthesis | Original project asset
-shield01.wav | Original project audio | FM/noise synthesis | Original project asset
-curse01.wav | Original project audio | FM/noise synthesis | Original project asset
-sleep01.wav | Original project audio | FM/noise synthesis | Original project asset
-slow01.wav | Original project audio | FM/noise synthesis | Original project asset
-transform01.wav | Original project audio | FM/noise synthesis | Original project asset
-summon01.wav | Original project audio | FM/noise synthesis | Original project asset
-enchant01.wav | Original project audio | FM/noise synthesis | Original project asset
-poison01.wav | Original project audio | FM/noise synthesis | Original project asset
-acid01.wav | Original project audio | FM/noise synthesis | Original project asset
-bat01.wav | Original project audio | FM/noise synthesis | Original project asset
-beast01.wav | Original project audio | FM/noise synthesis | Original project asset
-humanoid01.wav | Original project audio | FM/noise synthesis | Original project asset
-undead01.wav | Original project audio | FM/noise synthesis | Original project asset
-spectral01.wav | Original project audio | FM/noise synthesis | Original project asset
-dragon01.wav | Original project audio | FM/noise synthesis | Original project asset
-insect01.wav | Original project audio | FM/noise synthesis | Original project asset
-slime01.wav | Original project audio | FM/noise synthesis | Original project asset
-stone01.wav | Original project audio | FM/noise synthesis | Original project asset
-demon01.wav | Original project audio | FM/noise synthesis | Original project asset
-hurt01.wav | Original project audio | FM/noise synthesis | Original project asset
-cast_fail01.wav | Original project audio | FM/noise synthesis | Original project asset
-monster_death01.wav | Original project audio | FM/noise synthesis | Original project asset
-mine_air01.wav | Original project audio | Filtered noise ambience | Original project asset
-fortress_air01.wav | Original project audio | Filtered noise ambience | Original project asset
-castle_air01.wav | Original project audio | Filtered noise ambience | Original project asset
-outdoor_air01.wav | Original project audio | Filtered noise ambience | Original project asset
-blunt01.wav | Original project audio | FM/noise synthesis | Original project asset
-
-Audio adjustments in Redone include MIDI playback settings and WAV resampling, trimming, or level changes.
+ElevenLabs Music Terms: https://elevenlabs.io/music-terms
+ElevenLabs Creative Terms: https://elevenlabs.io/creative-terms

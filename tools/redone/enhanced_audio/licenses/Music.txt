@@ -1,8 +1,0 @@
-Music sources (CC0 published listings; no claim of authorship of these compositions):
-HydroGene - High Quality 16-bit RPG Music: https://hydrogene.itch.io/high-quality-16-bit-music
-Aureolus_Omicron - 15 Melodic RPG Chiptunes: https://opengameart.org/content/15-melodic-rpg-chiptunes
-northivanastan - Good Endings: https://opengameart.org/content/good-endings
-northivanastan - Derelict: https://opengameart.org/content/derelict
-northivanastan - Death Waltz: https://opengameart.org/content/death-waltz
-CC0: https://creativecommons.org/publicdomain/zero/1.0/
-See manifest.json for per-track mapping. MIDI adaptations are project edits. Maintain these credits even though CC0 does not require attribution.

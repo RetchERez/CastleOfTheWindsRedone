@@ -51,6 +51,24 @@ def previous_audio_variants(prior, variant_data, chapter):
     return result
 
 
+def write_audio_runtime(package, audio, native_build, licenses):
+    assets = {name: native_build / name for name in audio['bases'].values()}
+    bank = native_build / 'AUDIOMOD'
+    runtime = [bank / name for name in ('AUDIO.INI', 'WAVONLY.ON', 'REDONE.AUD')]
+    if not all(path.is_file() for path in runtime):
+        raise ValueError('Build the combined Enhanced Audio bank before staging All-in-One')
+    for path in (*runtime, licenses / 'Audio Credits.txt'):
+        assets[f'AUDIOMOD/{path.name}'] = path
+    audio['files'] = {}
+    for relative, source in sorted(assets.items()):
+        target = package / 'native_audio' / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = source.read_bytes()
+        target.write_bytes(data)
+        audio['files'][relative] = digest(data)
+    write_json(package / NATIVE_AUDIO_INDEX, audio)
+
+
 def stage_package(previous, vanilla, native_source, native_build, licenses, output, nasm,
                   previous_audio=None, bps_source=None):
     sys.path.insert(0, str(native_source))
@@ -105,20 +123,8 @@ def stage_package(previous, vanilla, native_source, native_build, licenses, outp
             checksums[name] = {theme: {'sha256': digest(data), 'crc32': f'{crc32(data):08X}'}
                                for theme, data in composed.items()}
 
-    assets = {name: native_build / name for name in audio['bases'].values()}
-    bank = native_build / 'AUDIOMOD'
-    runtime = [bank / 'AUDIO.INI', *bank.glob('T[0-9][0-9].SEQ'), *bank.glob('W[0-9][0-9].WAV')]
-    if len(runtime) < 3:
-        raise ValueError('Build the Enhanced Audio music and effects bank before staging All-in-One')
-    for path in (*runtime, *(licenses / name for name in ('Audio Credits.txt', 'Music.txt', 'Tinysized.txt'))):
-        assets[f'AUDIOMOD/{path.name}'] = path
-    for relative, source in sorted(assets.items()):
-        target = package / 'native_audio' / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        data = source.read_bytes()
-        target.write_bytes(data)
-        audio['files'][relative] = digest(data)
-    for path, contents in (('patches.json', manifest), (THEME_INDEX, index), (NATIVE_AUDIO_INDEX, audio)):
+    write_audio_runtime(package, audio, native_build, licenses)
+    for path, contents in (('patches.json', manifest), (THEME_INDEX, index)):
         write_json(package / path, contents)
     for source, destination in (('apply_diabloloot.py', 'apply_redone.py'), ('theme_install.py', 'theme_install.py')):
         copyfile(SOURCE / source, package / destination)
@@ -133,24 +139,26 @@ def write_portable(previous_zip, package, checksums, output):
 All-in-One v1.2
 By RetchERezzed
 
-Includes native Enhanced Audio. Choose Classic, Warm Stone, or Dark Slate.
+Includes the complete offline Enhanced Audio score and effects. Choose Classic,
+Warm Stone, or Dark Slate.
 Classic restores the original interface styling with Enhanced Audio.
 
 In Windows Setup, choose the original registered Win16 v1.1A archive (castl11a.zip)
 or a supported Redone game folder, pick a theme, and install both chapters.
 Launch the chapter you want from your usual Win16 runtime.
 
-To upgrade an existing All-in-One v1.1 install, close both chapters, reopen Setup,
+To update an existing All-in-One install, close both chapters, reopen Setup,
 select Change the theme in an existing installation, choose the installed folder,
-and apply your preferred theme. This installs Enhanced Audio in place and keeps
+and apply your preferred theme. This updates Enhanced Audio in place and keeps
 your saves and existing audio settings. Keep the Classic.bak files with the games.
 
 Portable commands (Python 3)
     python apply_redone.py castl11a.zip ./Redone --theme classic
     python apply_redone.py ./Redone --change-theme --theme dark
 
-Each chapter has its own AUDIOMOD/AUDIO.INI. See AUDIOMOD/Audio Credits.txt for the
-Enhanced Audio credits and licenses.
+Each chapter has its own AUDIOMOD/AUDIO.INI for music, effects, and ambience.
+Dungeon music and footsteps are optional and default to off. See
+AUDIOMOD/Audio Credits.txt for the Enhanced Audio credits.
 
 Executable CRC32 checksums
 """
@@ -171,7 +179,7 @@ Executable CRC32 checksums
             if item.is_file():
                 write_entry(archive, item.relative_to(package).as_posix(), item.read_bytes())
         for name in sorted(previous.namelist()):
-            if name.startswith('Source/') and not name.endswith('/'):
+            if name.startswith('Source/') and not name.endswith('/') and name != 'Source/' + Path(__file__).name:
                 current = SOURCE / name.removeprefix('Source/')
                 write_entry(archive, name, current.read_bytes() if current.is_file() else previous.read(name))
         write_entry(archive, 'Source/' + Path(__file__).name, Path(__file__).read_bytes())
