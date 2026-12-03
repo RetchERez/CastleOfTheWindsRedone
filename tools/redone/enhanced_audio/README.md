@@ -2,24 +2,34 @@
 
 Castle of the Winds I & II: Redone by **RetchERezzed**
 
-Each supported Win16 executable loads its chapter's DLL from the game folder. The DLL plays MIDI and WAV audio through Windows multimedia services. Players start the game from the usual shortcut.
+Each Win16 executable loads its chapter's DLL beside the game. It plays the
+offline score and effects through Windows wave audio. Play using the usual
+game executable or Collection shortcut.
 
 ## Build
 
-Use Python 3, NASM, Open Watcom with Win16 target support, and the repository's Python build dependencies. Set `WATCOM` to the absolute Open Watcom installation path, then run the following in a Linux shell or WSL.
+Use Python 3, NASM, and Open Watcom with Win16 target support. Set `WATCOM`
+to the absolute Open Watcom installation path. The release contains the
+integrated `REDONE.AUD` game bank.
 
 ```bash
-bash tools/redone/enhanced_audio/native/build-win16-audio.sh
+bash tools/redone/enhanced_audio/native/build-win16-audio.sh /path/to/REDONE.AUD
 ```
 
-The build creates `COTAUD1.DLL`, `COTAUD2.DLL`, and the `AUDIOMOD` runtime bank in `native/win16-built`. The bank generator converts the attributed MIDI sources into timed sequencer streams and prepares DOS-compatible filenames for the PCM effects.
+The build writes both DLLs and their runtime data under `native/win16-built`.
+The manifest specifies the order of 17 music slots and 89 effect slots and
+which music tracks repeat. The two starting towns use the same recording.
+`make_packed_bank.py` builds the game bank from locally prepared WAV inputs.
 
-The patcher checks the registered v1.1A and supported Redone executable hashes before changing code. Use `build_all_in_one_audio.py --help` for the All-in-One composition inputs. Original game executables and test saves are kept outside this source tree.
+The patcher verifies the original registered Win16 v1.1A and supported Redone
+executable hashes. Use `build_all_in_one_audio.py --help` for the All-in-One
+composition inputs. Game executables and saves stay outside this source tree.
 
 ## Configuration
 
-Each chapter reads `AUDIOMOD/AUDIO.INI` at startup. Adjust Music, Effects, and Ambience independently from 0 to 100. DungeonMusic and Footsteps default to 0. `Enabled=0` restores the original game sound.
+Each chapter reads `AUDIOMOD/AUDIO.INI` at startup. Set Music, Effects, and
+Ambience independently from 0 to 100. DungeonMusic and Footsteps default to 0.
+Set `Enabled=0` to restore the original game sound. If the required audio files
+or the Windows wave device are unavailable, the game uses its original sound.
 
-The audio module uses the built-in FM synth when MIDI device selection is automatic and a compatible synth is present. `MidiDevice=-1` uses the Windows MIDI mapper. If the native audio device is unavailable, the game keeps its original sound path.
-
-See [Audio Credits](licenses/Audio%20Credits.txt) for the original music and effect authors and licenses.
+See [Audio Credits](licenses/Audio%20Credits.txt) for attribution.

@@ -14,7 +14,7 @@ Redone adds **REDONE** in gold and **BY RETCH** in bold white on one line below 
 | **More Equipment** | Adds 16 weapons and 12 other equipment types to each game, including the Buckler and Potion Belt |
 | **Graphics Overhaul** | Gives unexplored dungeon areas a black background and updates walls, outdoor textures, town details, monster art, item icons, and toolbar icons. Town graphics include wooden signs and reddish-brown roofs. Keeps the original dungeon floors, road layouts, and cobblestone |
 | **Enhanced Interface** | Adds Warm Stone and Dark Slate themes for both adventures. Classic restores the appearance of the selected build |
-| **Enhanced Audio** | Adds native MIDI music and sound effects in both adventures, with title and ending music, six distinct boss themes, and independent music, effects, and ambience levels |
+| **Enhanced Audio** | Adds an original offline score and effects in both adventures, with location and story music, six distinct boss themes, and independent music, effects, and ambience levels |
 
 ## Install
 
@@ -44,7 +44,9 @@ Keep the `CASTLE1 Classic.bak` and `CASTLE2 Classic.bak` files beside the game e
 
 ### Enhanced Audio
 
-Play using the usual chapter executable or the Collection's existing shortcut. Edit `AUDIOMOD\AUDIO.INI` beside the chapter executable to set Music, Effects, and Ambience from 0 to 100. Dungeon music and footsteps default to off. Set `Enabled=0` to return to the original game sound. See [the music and sound effect credits](tools/redone/enhanced_audio/licenses/Audio%20Credits.txt).
+Play using the usual chapter executable or the Collection's existing shortcut. The score and 89 effects are integrated into the game audio bank. Outdoor travel, mines, the fortress, and the castle each have their own ambience.
+
+Edit `AUDIOMOD\AUDIO.INI` beside the chapter executable to set Music, Effects, and Ambience from 0 to 100. Dungeon music and footsteps default to off. Set `Enabled=0` to return to the original game sound. See [the music and sound effect credits](tools/redone/enhanced_audio/licenses/Audio%20Credits.txt).
 
 ## In-game preview
 

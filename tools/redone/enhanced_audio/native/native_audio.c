@@ -5,12 +5,18 @@
 #define AUDIO_MESSAGE 0x8477
 #define RATE 22050
 #define SAMPLES 1536
+#define MUSIC_SAMPLES (2 * SAMPLES)
 #define BUFFER_COUNT 2
 #define VOICE_COUNT 4
 #define AMBIENCE_VOICE (VOICE_COUNT - 1)
 #define PATH_CAPACITY 260
 #define INVALID_FILE ((HFILE)-1)
 #define MIDI_AUTO ((UINT)-2)
+#define BANK_MUSIC_COUNT 17
+#define BANK_EFFECT_COUNT 89
+#define BANK_ENTRY_COUNT (BANK_MUSIC_COUNT + BANK_EFFECT_COUNT)
+#define BANK_MAGIC "COTWAUD1"
+#define BANK_MAGIC_SIZE (sizeof(BANK_MAGIC) - 1)
 #define STRINGIFY_(value) #value
 #define STRINGIFY(value) STRINGIFY_(value)
 
@@ -25,6 +31,21 @@ enum Event {
 enum Area { AREA_SILENT, AREA_TOWN, AREA_OUTDOOR, AREA_DUNGEON };
 struct MidiEvent { DWORD time, message; };
 struct Voice { HFILE file; DWORD remaining, started; UINT gain; };
+struct BankEntry { DWORD offset, size; };
+struct PcmHeader {
+    char riff[4];
+    DWORD riff_size;
+    char wave_format[8];
+    DWORD format_size;
+    WORD encoding, channels;
+    DWORD rate, byte_rate;
+    WORD alignment, bits;
+    char data[4];
+    DWORD data_size;
+};
+typedef char PcmHeaderSizeCheck[sizeof(struct PcmHeader) == 44 ? 1 : -1];
+typedef char BankEntrySizeCheck[sizeof(struct BankEntry) == 8 ? 1 : -1];
+typedef char BankTrackCountCheck[TRACK_COUNT == BANK_MUSIC_COUNT + 1 ? 1 : -1];
 
 static const char relay_class[] = "CotwAudioRedone" STRINGIFY(CHAPTER);
 static const BYTE spell_cue[] = {
@@ -139,11 +160,16 @@ static BYTE last_clip[CUE_COUNT];
 static UINT music_volume, sfx_volume, ambience_volume;
 static BOOL dungeon_music, footsteps, recording, ended, failed, start_pending;
 static BOOL relay_registered;
+static BOOL packed_bank;
 static UINT prepared_buffers;
 static struct Voice voices[VOICE_COUNT];
+static HFILE music_file = INVALID_FILE;
+static DWORD music_offset, music_size, music_remaining;
+static struct BankEntry bank_entries[BANK_ENTRY_COUNT];
 static WAVEHDR output[BUFFER_COUNT];
-static short pcm[BUFFER_COUNT][SAMPLES], input[SAMPLES];
-static long mix[SAMPLES];
+static BOOL output_music[BUFFER_COUNT];
+static short pcm[BUFFER_COUNT][MUSIC_SAMPLES], input[MUSIC_SAMPLES];
+static long mix[MUSIC_SAMPLES];
 static char assets[PATH_CAPACITY];
 
 static void path_for(LPSTR path, LPCSTR name)
@@ -184,17 +210,42 @@ static void close_voice(struct Voice *voice)
     voice->remaining = 0;
 }
 
-static void clear_voices(void)
+static BOOL music_in_queue(void)
+{
+    UINT i;
+    for (i = 0; i < BUFFER_COUNT; ++i)
+        if (output_music[i] && (output[i].dwFlags & WHDR_INQUEUE))
+            return TRUE;
+    return FALSE;
+}
+
+static void clear_voices(BOOL keep_music)
 {
     UINT i;
     for (i = 0; i < VOICE_COUNT; ++i)
         close_voice(&voices[i]);
-    if (wave && waveOutReset(wave))
+    if (wave && (!keep_music || !music_in_queue()) && waveOutReset(wave))
+        failed = TRUE;
+}
+
+static void close_music_stream(void)
+{
+    if (music_file == INVALID_FILE)
+        return;
+    _lclose(music_file);
+    music_file = INVALID_FILE;
+}
+
+static void stop_wave_music(void)
+{
+    close_music_stream();
+    if (music_in_queue() && waveOutReset(wave))
         failed = TRUE;
 }
 
 static void stop_track(void)
 {
+    stop_wave_music();
     if (midi && midiOutReset(midi))
         failed = TRUE;
     if (score_handle) {
@@ -210,16 +261,9 @@ static void stop_track(void)
 static void close_audio(void)
 {
     UINT i;
-    if (relay) {
+    if (relay)
         KillTimer(relay, 1);
-        DestroyWindow(relay);
-        relay = NULL;
-    }
-    if (relay_registered) {
-        UnregisterClass(relay_class, instance);
-        relay_registered = FALSE;
-    }
-    clear_voices();
+    clear_voices(FALSE);
     stop_track();
     if (wave) {
         for (i = 0; i < prepared_buffers; ++i)
@@ -232,20 +276,25 @@ static void close_audio(void)
         midiOutClose(midi);
         midi = NULL;
     }
+    if (relay) {
+        DestroyWindow(relay);
+        relay = NULL;
+    }
+    if (relay_registered) {
+        UnregisterClass(relay_class, instance);
+        relay_registered = FALSE;
+    }
 }
 
-static void change_track(UINT requested)
+static void load_midi_track(void)
 {
     char name[12], path[PATH_CAPACITY];
     HFILE file;
     UINT bytes;
-    if (requested == track)
+    if (!midi) {
+        failed = TRUE;
         return;
-    trace("track", requested, track);
-    stop_track();
-    track = requested;
-    if (!track || !music_volume)
-        return;
+    }
     wsprintf(name, "T%02u.SEQ", track);
     path_for(path, name);
     file = _lopen(path, OF_READ | OF_SHARE_DENY_NONE);
@@ -268,6 +317,125 @@ static void change_track(UINT requested)
     _lclose(file);
     start_time = timeGetTime();
     start_pending = TRUE;
+}
+
+static BOOL load_audio_bank(void)
+{
+    char path[PATH_CAPACITY], magic[BANK_MAGIC_SIZE];
+    LONG length;
+    DWORD end = BANK_MAGIC_SIZE + sizeof(bank_entries);
+    UINT i;
+    HFILE file;
+    BOOL valid;
+    path_for(path, "REDONE.AUD");
+    file = _lopen(path, OF_READ | OF_SHARE_DENY_NONE);
+    if (file == INVALID_FILE)
+        return TRUE;
+    length = _llseek(file, 0, 2);
+    valid = length >= (LONG)end && _llseek(file, 0, 0) == 0 &&
+        _lread(file, magic, sizeof(magic)) == sizeof(magic) &&
+        !_fmemcmp(magic, BANK_MAGIC, sizeof(magic)) &&
+        _lread(file, bank_entries, sizeof(bank_entries)) == sizeof(bank_entries);
+    _lclose(file);
+    if (valid) {
+        for (i = 0; i < BANK_ENTRY_COUNT; ++i) {
+            DWORD size = bank_entries[i].size;
+            if (bank_entries[i].offset != end || !size || (size & 1) ||
+                size > (DWORD)length - end)
+                break;
+            end += size;
+        }
+        valid = i == BANK_ENTRY_COUNT && end == (DWORD)length;
+    }
+    if (!valid) {
+        trace("audio-bank-invalid", CHAPTER, 0);
+        return FALSE;
+    }
+    packed_bank = TRUE;
+    trace("audio-bank", BANK_ENTRY_COUNT, CHAPTER);
+    return TRUE;
+}
+
+static HFILE open_bank_entry(UINT slot)
+{
+    char path[PATH_CAPACITY];
+    HFILE file;
+    LONG offset = (LONG)bank_entries[slot].offset;
+    path_for(path, "REDONE.AUD");
+    file = _lopen(path, OF_READ | OF_SHARE_DENY_NONE);
+    if (file != INVALID_FILE && _llseek(file, offset, 0) != offset) {
+        _lclose(file);
+        file = INVALID_FILE;
+    }
+    return file;
+}
+
+static BOOL open_loose_music(LPCSTR name)
+{
+    char path[PATH_CAPACITY];
+    struct PcmHeader header;
+    path_for(path, name);
+    music_file = _lopen(path, OF_READ | OF_SHARE_DENY_NONE);
+    if (music_file == INVALID_FILE)
+        return FALSE;
+    if (_lread(music_file, &header, sizeof(header)) != sizeof(header) ||
+        _fmemcmp(header.riff, "RIFF", 4) || _fmemcmp(header.wave_format, "WAVEfmt ", 8) ||
+        header.format_size != 16 || header.encoding != WAVE_FORMAT_PCM ||
+        header.channels != 1 || header.rate != RATE || header.byte_rate != RATE * 2L ||
+        header.alignment != 2 || header.bits != 16 || _fmemcmp(header.data, "data", 4) ||
+        !header.data_size || (header.data_size & 1) ||
+        header.data_size > 0x7fffffffUL - sizeof(header) ||
+        header.riff_size != header.data_size + 36 ||
+        _llseek(music_file, 0, 2) != (LONG)(header.data_size + sizeof(header)) ||
+        _llseek(music_file, sizeof(header), 0) != sizeof(header)) {
+        _lclose(music_file);
+        music_file = INVALID_FILE;
+        trace("music-wav-invalid", track, 0);
+        return FALSE;
+    }
+    music_offset = sizeof(header);
+    music_size = header.data_size;
+    return TRUE;
+}
+
+static BOOL open_track_music(void)
+{
+    char name[12];
+    LPCSTR alias = NULL;
+    UINT slot = track - 1;
+    if (packed_bank) {
+        music_file = open_bank_entry(slot);
+        if (music_file == INVALID_FILE)
+            return FALSE;
+        music_offset = bank_entries[slot].offset;
+        music_size = bank_entries[slot].size;
+    } else {
+        wsprintf(name, "T%02u.WAV", track);
+        if (!open_loose_music(name)) {
+            if (track == TRACK_TITLE)
+                alias = "TITLE.WAV";
+            else if (track == TRACK_HAMLET || track == TRACK_CROSSROADS)
+                alias = "TOWN.WAV";
+            if (!alias || !open_loose_music(alias))
+                return FALSE;
+        }
+    }
+    music_remaining = music_size;
+    trace("music-wav", track, 0);
+    return TRUE;
+}
+
+static void change_track(UINT requested)
+{
+    if (requested == track)
+        return;
+    trace("track", requested, track);
+    stop_track();
+    track = requested;
+    if (!track || !music_volume)
+        return;
+    if (!open_track_music())
+        load_midi_track();
 }
 
 static void start_song(UINT looped)
@@ -344,12 +512,20 @@ static void cue(UINT family, BOOL ambient)
         }
     }
     close_voice(voice);
-    wsprintf(name, "W%02u.WAV", clip);
-    path_for(path, name);
-    voice->file = _lopen(path, OF_READ | OF_SHARE_DENY_NONE);
-    if (voice->file == INVALID_FILE || _llseek(voice->file, 40, 0) != 40 ||
-        _lread(voice->file, &size, sizeof(size)) != sizeof(size) || !size || (size & 1)) {
-        close_voice(voice);
+    if (packed_bank) {
+        UINT slot = BANK_MUSIC_COUNT + clip - 1;
+        if (slot < BANK_ENTRY_COUNT)
+            voice->file = open_bank_entry(slot);
+        size = slot < BANK_ENTRY_COUNT ? bank_entries[slot].size : 0;
+    } else {
+        wsprintf(name, "W%02u.WAV", clip);
+        path_for(path, name);
+        voice->file = _lopen(path, OF_READ | OF_SHARE_DENY_NONE);
+        if (voice->file != INVALID_FILE && (_llseek(voice->file, 40, 0) != 40 ||
+            _lread(voice->file, &size, sizeof(size)) != sizeof(size) || !size || (size & 1)))
+            close_voice(voice);
+    }
+    if (voice->file == INVALID_FILE) {
         failed = TRUE;
         return;
     }
@@ -361,21 +537,73 @@ static void cue(UINT family, BOOL ambient)
     trace(ambient ? "ambience" : "effect", family, clip);
 }
 
+static int read_music_buffer(void)
+{
+    UINT prefix, needed, read_bytes, j;
+    LONG start = (LONG)music_offset;
+    prefix = music_remaining < sizeof(input) ? (UINT)music_remaining : sizeof(input);
+    if (prefix && _lread(music_file, input, prefix) != prefix)
+        return -1;
+    music_remaining -= prefix;
+    if (prefix == sizeof(input) || !loop_track[track])
+        return prefix / sizeof(*input);
+    if (_llseek(music_file, start, 0) != start)
+        return -1;
+    needed = sizeof(input) - prefix;
+    read_bytes = music_size < needed ? (UINT)music_size : needed;
+    if (_lread(music_file, (char *)input + prefix, read_bytes) != read_bytes)
+        return -1;
+    if (read_bytes < needed) {
+        /* Repeat a clip shorter than a buffer in memory instead of seeking for every wrap. */
+        for (j = (prefix + read_bytes) / 2; j < MUSIC_SAMPLES; ++j)
+            input[j] = input[j - read_bytes / 2];
+        read_bytes = (needed - 1) % read_bytes + 1;
+        if (_llseek(music_file, start + read_bytes, 0) != start + read_bytes)
+            return -1;
+    }
+    music_remaining = music_size - read_bytes;
+    trace("music-loop", track, 0);
+    return MUSIC_SAMPLES;
+}
+
 static void fill_wave(void)
 {
-    UINT i, j, slot, samples, bytes, mixed_samples = 0;
+    UINT i, j, slot, samples, bytes, voice_bytes, mixed_samples = 0;
+    int music_samples = 0;
+    BOOL music_ended = FALSE;
     struct Voice *voice;
     for (slot = 0; slot < BUFFER_COUNT; ++slot)
         if (!(output[slot].dwFlags & WHDR_INQUEUE))
             break;
     if (slot == BUFFER_COUNT)
         return;
-    memset(mix, 0, sizeof(mix));
+    memset(mix, 0, SAMPLES * sizeof(*mix));
+    if (music_file != INVALID_FILE) {
+        music_samples = read_music_buffer();
+        if (music_samples > 0) {
+            UINT gain = (music_volume * 256U + 50) / 100;
+            for (j = 0; j < (UINT)music_samples; ++j)
+                mix[j] = ((long)input[j] * gain) >> 8;
+            mixed_samples = (UINT)music_samples;
+            if (!loop_track[track] && !music_remaining) {
+                music_ended = TRUE;
+                close_music_stream();
+                memset(mix + mixed_samples, 0, (MUSIC_SAMPLES - mixed_samples) * sizeof(*mix));
+            }
+        } else {
+            trace("music-wav-fallback", track, 0);
+            stop_wave_music();
+            load_midi_track();
+            if (failed)
+                return;
+        }
+    }
+    voice_bytes = (mixed_samples ? MUSIC_SAMPLES : SAMPLES) * sizeof(*input);
     for (i = 0; i < VOICE_COUNT; ++i) {
         voice = &voices[i];
         if (voice->file == INVALID_FILE)
             continue;
-        bytes = voice->remaining > sizeof(input) ? sizeof(input) : (UINT)voice->remaining;
+        bytes = voice->remaining > voice_bytes ? voice_bytes : (UINT)voice->remaining;
         if (_lread(voice->file, input, bytes) != bytes) {
             failed = TRUE;
             return;
@@ -396,8 +624,11 @@ static void fill_wave(void)
         pcm[slot][j] = value > 32767L ? 32767 : value < -32768L ? -32768 : (short)value;
     }
     output[slot].dwBufferLength = mixed_samples * sizeof(short);
+    output_music[slot] = music_samples > 0;
     if (waveOutWrite(wave, &output[slot], sizeof(output[slot])))
         failed = TRUE;
+    else if (music_ended)
+        trace("music-end", track, (UINT)music_samples);
     if (recording)
         trace("pcm", mixed_samples, failed);
 }
@@ -433,7 +664,7 @@ static void change_map(UINT destination, BOOL loading)
             area_track = TRACK_OPTIONAL_CASTLE;
     }
 #endif
-    clear_voices();
+    clear_voices(area_track == track);
     change_track(area_track);
     next_ambience = timeGetTime() + 3000;
 }
@@ -464,7 +695,7 @@ static void audio_event(UINT event, UINT detail)
         story = TRACK_NONE;
         defeated = 0;
         ended = FALSE;
-        clear_voices();
+        clear_voices(track == TRACK_TITLE);
         change_track(TRACK_TITLE);
         break;
     case SCENE:
@@ -549,8 +780,9 @@ static void audio_event(UINT event, UINT detail)
         boss = TRACK_NONE;
         story = TRACK_NONE;
         ended = TRUE;
-        clear_voices();
-        change_track(event == ENDING ? TRACK_ENDING : TRACK_DEATH);
+        requested = event == ENDING ? TRACK_ENDING : TRACK_DEATH;
+        clear_voices(track == requested);
+        change_track(requested);
         if (event == PLAYER_DEATH)
             cue(CUE_DEATH, FALSE);
         break;
@@ -576,15 +808,19 @@ static void timer_tick(void)
     }
     play_midi(now);
     fill_wave();
+    if (music_file != INVALID_FILE && !failed)
+        fill_wave();
 }
 
 LRESULT FAR PASCAL __export AudioWindow(HWND window, UINT message, WPARAM word, LPARAM data)
 {
-    if (message == AUDIO_MESSAGE || message == WM_TIMER) {
+    if (message == AUDIO_MESSAGE || message == WM_TIMER || message == MM_WOM_DONE) {
         if (message == AUDIO_MESSAGE)
             audio_event(word, LOWORD(data));
-        else
+        else if (message == WM_TIMER)
             timer_tick();
+        else if (music_file != INVALID_FILE)
+            fill_wave();
         if (failed) {
             trace("fallback", word, LOWORD(data));
             close_audio();
@@ -647,16 +883,38 @@ int FAR PASCAL LibMain(HINSTANCE module, WORD data_segment, WORD heap_size, LPST
     dungeon_music = GetPrivateProfileInt("Audio", "DungeonMusic", 0, path) != 0;
     footsteps = GetPrivateProfileInt("Audio", "Footsteps", 0, path) != 0;
     midi_device = GetPrivateProfileInt("Audio", "MidiDevice", -2, path);
-    if (midi_device == MIDI_AUTO)
-        midi_device = preferred_midi_device();
     random_state = timeGetTime();
-    result = midiOutOpen(&midi, midi_device, 0, 0, CALLBACK_NULL);
-    if (result && midi_device == (UINT)MIDI_MAPPER && midiOutGetNumDevs())
-        result = midiOutOpen(&midi, 0, 0, 0, CALLBACK_NULL);
-    trace("midi-output", midi_device, 0);
-    trace("midi-device", result, midiOutGetNumDevs());
-    if (result)
+    path_for(path, "WAVONLY.ON");
+    marker = _lopen(path, OF_READ);
+    if (marker != INVALID_FILE) {
+        _lclose(marker);
+        trace("audio-wav-only", CHAPTER, 0);
+        if (!load_audio_bank())
+            return 0;
+    } else {
+        if (midi_device == MIDI_AUTO)
+            midi_device = preferred_midi_device();
+        result = midiOutOpen(&midi, midi_device, 0, 0, CALLBACK_NULL);
+        if (result && midi_device == (UINT)MIDI_MAPPER && midiOutGetNumDevs())
+            result = midiOutOpen(&midi, 0, 0, 0, CALLBACK_NULL);
+        trace("midi-output", midi_device, 0);
+        trace("midi-device", result, midiOutGetNumDevs());
+        if (result)
+            return 0;
+    }
+
+    memset(&type, 0, sizeof(type));
+    type.lpfnWndProc = AudioWindow;
+    type.hInstance = instance;
+    type.lpszClassName = relay_class;
+    relay_registered = RegisterClass(&type) != 0;
+    if (relay_registered)
+        relay = CreateWindow(relay_class, "", WS_POPUP, 0, 0, 0, 0,
+                             NULL, NULL, instance, NULL);
+    if (!relay) {
+        close_audio();
         return 0;
+    }
 
     format.wf.wFormatTag = WAVE_FORMAT_PCM;
     format.wf.nChannels = 1;
@@ -664,7 +922,9 @@ int FAR PASCAL LibMain(HINSTANCE module, WORD data_segment, WORD heap_size, LPST
     format.wf.nAvgBytesPerSec = RATE * 2L;
     format.wf.nBlockAlign = 2;
     format.wBitsPerSample = 16;
-    result = waveOutOpen(&wave, WAVE_MAPPER, &format.wf, 0, 0, CALLBACK_NULL);
+    result = waveOutOpen(&wave, WAVE_MAPPER, &format.wf, (DWORD)relay, 0, CALLBACK_WINDOW);
+    if (result)
+        result = waveOutOpen(&wave, WAVE_MAPPER, &format.wf, 0, 0, CALLBACK_NULL);
     trace("wave-device", result, waveOutGetNumDevs());
     if (!result) {
         for (i = 0; i < BUFFER_COUNT; ++i) {
@@ -674,19 +934,9 @@ int FAR PASCAL LibMain(HINSTANCE module, WORD data_segment, WORD heap_size, LPST
                 break;
             ++prepared_buffers;
         }
-        if (prepared_buffers == BUFFER_COUNT) {
-            memset(&type, 0, sizeof(type));
-            type.lpfnWndProc = AudioWindow;
-            type.hInstance = instance;
-            type.lpszClassName = relay_class;
-            relay_registered = RegisterClass(&type) != 0;
-            if (relay_registered)
-                relay = CreateWindow(relay_class, "", WS_POPUP, 0, 0, 0, 0,
-                                     NULL, NULL, instance, NULL);
-            if (relay && SetTimer(relay, 1, 30, NULL)) {
-                trace("ready", CHAPTER, 0);
-                return 1;
-            }
+        if (prepared_buffers == BUFFER_COUNT && SetTimer(relay, 1, 30, NULL)) {
+            trace("ready", CHAPTER, 0);
+            return 1;
         }
     }
     close_audio();
