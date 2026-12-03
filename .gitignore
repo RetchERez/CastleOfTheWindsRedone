@@ -8,3 +8,4 @@ __pycache__/
 *.HLP
 *.cwg
 *.CWG
+/tools/redone/enhanced_audio/native/win16-built/

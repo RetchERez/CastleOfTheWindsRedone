@@ -21,7 +21,7 @@ def apply_delta(original, patch):
     if len(patch) < 16 or not patch.startswith(MAGIC):
         raise ValueError('Unrecognized DiabloLoot patch')
     output_size, ranges = struct.unpack_from('<II', patch, 8)
-    if not len(original) <= output_size <= 2_000_000:
+    if not 0 < output_size <= 2_000_000:
         raise ValueError('Invalid patched executable size')
     result = bytearray()
     cursor = 16
@@ -90,11 +90,14 @@ def read_install_source(source, release):
 
 
 def install(source, target, release, theme=None):
-    from theme_install import CLASSIC_FILE, THEME_NAMES, theme_output
+    from theme_install import (CLASSIC_FILE, THEME_INDEX, THEME_NAMES, audio_files, bundled_audio,
+                               resolve_classic, theme_output)
 
     if target.exists():
         raise FileExistsError(f'Choose a new output folder. This folder already exists: {target}')
     originals, edition = read_install_source(source, release)
+    audio = bundled_audio(release)
+    index = json.loads((release / THEME_INDEX).read_bytes()) if audio else None
 
     game_files = {}
     for game in edition['parts']:
@@ -103,10 +106,12 @@ def install(source, target, release, theme=None):
         data = apply_delta(originals[name], patch)
         if digest(data) != game['sha256']:
             raise ValueError(f'{name} failed its final integrity check')
-        files = {name: data, game['help']: originals[game['help']]}
+        if index is not None:
+            data, _ = resolve_classic(data, index, release, apply_delta)
+        files = {name: data, game['help']: originals[game['help']], **audio_files(data, release, audio)}
         if theme in ('warm', 'dark'):
             files[Path(name).stem + ' ' + CLASSIC_FILE] = data
-            files[name] = theme_output(data, theme, release, apply_delta)
+            files[name] = theme_output(data, theme, release, apply_delta, index)
         game_files[game['folder']] = files
 
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -117,7 +122,9 @@ def install(source, target, release, theme=None):
             directory = stage / folder
             directory.mkdir()
             for name, data in files.items():
-                (directory / name).write_bytes(data)
+                path = directory / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
         if theme is not None:
             (stage / 'Interface Theme.txt').write_text(THEME_NAMES[theme] + '\n', encoding='utf-8')
         # Windows can briefly keep freshly written executables open for scanning.

@@ -25,12 +25,14 @@ EDITIONS = {
 
 def bundle(package_root, destination, edition):
     name, version = EDITIONS[edition]
-    asset_name = f'castle-of-the-winds-redone-{edition}-{version}-windows-setup'
     with TemporaryDirectory(prefix='cotw-setup-') as temporary:
         stage = Path(temporary)
         assets = stage / 'redone-package'
         assets.mkdir()
         package = package_root / edition
+        manifest = json.loads((package / 'patches.json').read_bytes())
+        version = manifest.get('version', version)
+        asset_name = f'castle-of-the-winds-redone-{edition}-{version}-windows-setup'
         for filename in [package / 'patches.json', *sorted(package.glob('*.dlpatch'))]:
             shutil.copyfile(filename, assets / filename.name)
         config = {'name': name, 'version': version, 'folder': name}
@@ -38,6 +40,9 @@ def bundle(package_root, destination, edition):
             shutil.copyfile(theme_index, assets / theme_index.name)
             shutil.copytree(SOURCE / 'theme_previews', assets / 'theme_previews')
             config['default_theme'] = json.loads(theme_index.read_bytes())['default_theme']
+        if (audio_index := package / 'audio_runtime.json').is_file():
+            shutil.copyfile(audio_index, assets / audio_index.name)
+            shutil.copytree(package / 'native_audio', assets / 'native_audio')
         (assets / 'setup.json').write_text(json.dumps({
             **config,
         }), encoding='utf-8')

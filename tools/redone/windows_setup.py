@@ -13,7 +13,7 @@ from tkinter import filedialog, ttk
 from zipfile import BadZipFile
 
 from apply_diabloloot import apply_delta, install, read_install_source
-from theme_install import THEME_INDEX, THEME_NAMES, set_theme
+from theme_install import NATIVE_AUDIO_INDEX, THEME_INDEX, THEME_NAMES, set_theme
 
 ASSETS = Path(__file__).resolve().with_name('redone-package')
 SOURCE_PROMPT = 'For a new install, select the original Win16 v1.1A archive (castl11a.zip).'
@@ -85,6 +85,7 @@ class SetupWindow:
         self.rejected_source = None
         self.theme_names = {name: key for key, name in THEME_NAMES.items()}
         self.with_themes = (assets / THEME_INDEX).is_file()
+        self.with_audio = (assets / NATIVE_AUDIO_INDEX).is_file()
         self.preview_window = None
         self.preview_images = {key: assets / 'theme_previews' / f'{key}.png'
                                for key in ('classic', 'warm', 'dark')}
@@ -113,7 +114,8 @@ class SetupWindow:
         header.grid(row=0, column=0, sticky='ew')
         tk.Label(header, text='Castle of the Winds I & II: Redone', font=('Segoe UI', 19, 'bold'),
                  foreground='#ffffff', background='#202936', anchor='w').pack(fill='x')
-        tk.Label(header, text=f'{self.name}  •  {settings["version"]}  •  Both chapters',
+        features = 'Both chapters with Enhanced Audio' if self.with_audio else 'Both chapters'
+        tk.Label(header, text=f'{self.name}  •  {settings["version"]}  •  {features}',
                  font=('Segoe UI', 10), foreground='#ead1a8', background='#202936',
                  anchor='w').pack(fill='x', pady=(4, 0))
 
@@ -198,6 +200,8 @@ class SetupWindow:
         self.notice.configure(style='Status.TLabel')
         if self.with_themes and self.manage_theme.get():
             prompt = 'Choose the installed game folder, close both games, and click Apply theme.'
+            if self.with_audio:
+                prompt += ' This also installs Enhanced Audio on supported All-in-One builds.'
         else:
             prompt = 'Click Install to check the selected files and install both games.' if self.source.get().strip() else SOURCE_PROMPT
         self.status.set(prompt)
@@ -384,7 +388,10 @@ class SetupWindow:
         notice.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right', fill='y')
         notice.pack(side='left', fill='both', expand=True)
-        for license_file in sorted((self.assets / 'Licenses').glob('*.txt')):
+        licenses = sorted((self.assets / 'Licenses').glob('*.txt'))
+        if self.with_audio:
+            licenses += sorted((self.assets / 'native_audio/AUDIOMOD').glob('*.txt'))
+        for license_file in licenses:
             notice.insert('end', license_file.stem + '\n\n')
             notice.insert('end', license_file.read_text(encoding='utf-8', errors='replace') + '\n\n')
         notice.configure(state='disabled')
@@ -430,7 +437,7 @@ def verify_install(args, settings):
                 set_theme(Path(args.source), args.theme, ASSETS, apply_delta)
             else:
                 source, target = validate_paths(args.source, args.destination)
-                install(source, target, ASSETS, args.theme)
+                install(source, target, ASSETS, args.theme or settings.get('default_theme'))
         report = {'success': True, 'edition': settings['name'], 'ui': args.ui}
         if args.theme:
             report['theme'] = args.theme

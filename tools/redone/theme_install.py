@@ -10,6 +10,7 @@ CLASSIC_FILE = 'Classic.bak'
 LEGACY_CLASSIC_FILE = 'Classic.bin'
 THEME_NAMES = {'warm': 'Warm Stone', 'dark': 'Dark Slate', 'classic': 'Classic'}
 THEME_INDEX = 'interface.json'
+NATIVE_AUDIO_INDEX = 'audio_runtime.json'
 
 
 def digest(data):
@@ -26,11 +27,49 @@ def apply_checked_patch(original, entry, assets, apply_delta):
     return result
 
 
-def theme_output(original, theme, assets, apply_delta):
+def resolve_classic(original, index, assets, apply_delta):
+    """Follow verified upgrades and identify compatible installed variants."""
+    known = set()
+    seen = set()
+    while True:
+        identity = digest(original)
+        if identity in seen:
+            raise ValueError('The Classic upgrade chain contains a cycle')
+        seen.add(identity)
+        known.add(identity)
+        known.update(variant['sha256'] for variant in index['bases'][identity].values())
+        known.update(index.get('compatible_variants', {}).get(identity, ()))
+        upgrade = index.get('classic_upgrades', {}).get(identity)
+        if upgrade is None:
+            return original, known
+        original = apply_checked_patch(original, upgrade, assets, apply_delta)
+
+
+def bundled_audio(assets):
+    manifest = assets / NATIVE_AUDIO_INDEX
+    return json.loads(manifest.read_bytes()) if manifest.is_file() else None
+
+
+def audio_files(classic, assets, audio):
+    if not audio or not (dll := audio['bases'].get(digest(classic))):
+        return {}
+    files = {}
+    for name, expected in audio['files'].items():
+        if name != dll and not name.startswith('AUDIOMOD/'):
+            continue
+        data = (assets / 'native_audio' / name).read_bytes()
+        if digest(data) != expected:
+            raise ValueError('Enhanced Audio files failed their integrity check. Download Setup again')
+        files[name] = data
+    return files
+
+
+def theme_output(original, theme, assets, apply_delta, index=None):
     """Return the verified theme bytes from an exact, supported Classic image."""
     if theme == 'classic':
         return original
-    index = json.loads((assets / THEME_INDEX).read_bytes())
+    if index is None:
+        index = json.loads((assets / THEME_INDEX).read_bytes())
     identity = digest(original)
     try:
         entry = index['bases'][identity][theme]
@@ -39,11 +78,9 @@ def theme_output(original, theme, assets, apply_delta):
     return apply_checked_patch(original, entry, assets, apply_delta)
 
 
-def set_theme(installation, theme, assets, apply_delta):
-    """Switch an existing install's game files, rolling back on a write failure."""
-    if theme not in THEME_NAMES:
-        raise ValueError('Choose Warm Stone, Dark Slate or Classic')
+def theme_changes(installation, theme, assets, apply_delta):
     index = json.loads((assets / THEME_INDEX).read_bytes())
+    audio = bundled_audio(assets)
     changes = []
     for chapter in (1, 2):
         name = f'CASTLE{chapter}.EXE'
@@ -68,29 +105,42 @@ def set_theme(installation, theme, assets, apply_delta):
         classic_hash = digest(original)
         if classic_hash not in index['bases']:
             raise ValueError(f'{name} does not match a supported Classic build')
-        known = {classic_hash} | {variant['sha256'] for variant in index['bases'][classic_hash].values()}
-        if upgrade := index.get('classic_upgrades', {}).get(classic_hash):
-            original = apply_checked_patch(original, upgrade, assets, apply_delta)
-            identity = digest(original)
-            known.update((identity, *(variant['sha256'] for variant in index['bases'][identity].values())))
+        original, known = resolve_classic(original, index, assets, apply_delta)
         if digest(previous) not in known:
             raise ValueError(f'{name} was changed after installation')
-        target = theme_output(original, theme, assets, apply_delta)
+        target = theme_output(original, theme, assets, apply_delta, index)
         if target != previous:
             changes.append((executable, previous, target))
         if (theme != 'classic' or backup_data is not None or legacy_data is not None) and backup_data != original:
             changes.append((backup, backup_data, original))
         if legacy_data is not None:
             changes.append((legacy, legacy_data, None))
+        for relative, contents in audio_files(original, assets, audio).items():
+            path = executable.parent / relative
+            if path.is_symlink() or path.parent.is_symlink():
+                raise ValueError('Choose an installation with ordinary Enhanced Audio files')
+            previous = path.read_bytes() if path.exists() else None
+            if previous is not None and path.name == 'AUDIO.INI':
+                continue
+            if contents != previous:
+                changes.append((path, previous, contents))
+    return changes
 
+
+def set_theme(installation, theme, assets, apply_delta):
+    """Switch an existing install's game files, rolling back on a write failure."""
+    if theme not in THEME_NAMES:
+        raise ValueError('Choose Warm Stone, Dark Slate or Classic')
     lock = installation / '.redone-theme-installing'
     receipt = installation / 'Interface Theme.txt'
     with lock.open('xb'):
         pass
     try:
+        changes = theme_changes(installation, theme, assets, apply_delta)
         with TemporaryDirectory(prefix='.redone-theme-', dir=installation) as temp:
             staging = Path(temp)
             changed = []
+            created = []
             try:
                 for number, (path, previous, target) in enumerate(changes):
                     current = path.read_bytes() if path.exists() else None
@@ -101,6 +151,9 @@ def set_theme(installation, theme, assets, apply_delta):
                         os.replace(path, pending)
                     else:
                         pending.write_bytes(target)
+                        if not path.parent.exists():
+                            path.parent.mkdir()
+                            created.append(path.parent)
                         os.replace(pending, path)
                     changed.append((path, previous))
                 pending = staging / receipt.name
@@ -114,6 +167,8 @@ def set_theme(installation, theme, assets, apply_delta):
                         rollback = staging / 'rollback'
                         rollback.write_bytes(original)
                         os.replace(rollback, path)
+                for directory in reversed(created):
+                    directory.rmdir()
                 raise
     finally:
         lock.unlink()
