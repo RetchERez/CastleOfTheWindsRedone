@@ -7,11 +7,13 @@ def _word(buffer, offset):
     return struct.unpack_from('<H', buffer, offset)[0]
 
 
-def relocate_segment(executable, number, contents, selectors, imports=None):
+def relocate_segment(executable, number, contents, selectors, imports=None, reuse=False):
     """Append a replacement code segment and re-point its original table entry.
 
     Selector offsets refer to new far pointers in the appended code. An
     isolated selector fixup has a 0xffff chain tail in the on-disk bytes.
+    With reuse, the segment goes into unused space left by earlier
+    replacements when the file has grown past the reach of the sector field.
     """
     if executable[:2] != b'MZ':
         raise ValueError('Expected a DOS executable header')
@@ -60,15 +62,67 @@ def relocate_segment(executable, number, contents, selectors, imports=None):
     alignment = 1 << shift
     pad = (-len(executable)) % alignment
     new_sector = (len(executable) + pad) >> shift
-    if new_sector > 0xFFFF:
-        raise ValueError('Appended segment would overflow the NE file sector field')
     new_allocated = max(allocated or 0x10000, new_size)
+    image = bytes(contents)
+    if flags & 0x0100:
+        image += struct.pack('<H', len(fixup_records) // 8) + bytes(fixup_records)
 
     result = bytearray(executable)
+    if new_sector > 0xFFFF and reuse:
+        start = unused_space(executable, len(image))
+        result[start:start + len(image)] = image
+        new_sector = start >> shift
+    elif new_sector > 0xFFFF:
+        raise ValueError('Appended segment would overflow the NE file sector field')
+    else:
+        result.extend(b'\0' * pad)
+        result.extend(image)
     struct.pack_into('<HHHH', result, entry, new_sector, new_size & 0xFFFF, flags, new_allocated & 0xFFFF)
-    result.extend(b'\0' * pad)
-    result.extend(contents)
-    if flags & 0x0100:
-        result.extend(struct.pack('<H', len(fixup_records) // 8))
-        result.extend(fixup_records)
     return bytes(result)
+
+
+def used_ranges(executable):
+    """File ranges an NE image still refers to: headers, segments, fixups and resources."""
+    ne = struct.unpack_from('<I', executable, 0x3C)[0]
+    shift = _word(executable, ne + 0x32)
+    ranges = [(0, ne + _word(executable, ne + 0x04) + _word(executable, ne + 0x06))]
+    names = struct.unpack_from('<I', executable, ne + 0x2C)[0]
+    ranges.append((names, names + _word(executable, ne + 0x20)))
+    fast_load = _word(executable, ne + 0x38) << shift
+    ranges.append((fast_load, fast_load + (_word(executable, ne + 0x3A) << shift)))
+    table = ne + _word(executable, ne + 0x22)
+    for index in range(_word(executable, ne + 0x1C)):
+        sector, size, flags, _ = struct.unpack_from('<HHHH', executable, table + 8 * index)
+        if sector:
+            end = (sector << shift) + (size or 0x10000)
+            if flags & 0x0100:
+                end += 2 + 8 * _word(executable, end)
+            ranges.append((sector << shift, end))
+    resources = ne + _word(executable, ne + 0x24)
+    if resources != ne + _word(executable, ne + 0x26):
+        unit = _word(executable, resources)
+        cursor = resources + 2
+        while (kind := _word(executable, cursor)):
+            count = _word(executable, cursor + 2)
+            cursor += 8
+            for _ in range(count):
+                offset, length = struct.unpack_from('<HH', executable, cursor)
+                ranges.append((offset << unit, (offset + length) << unit))
+                cursor += 12
+    return sorted(ranges)
+
+
+def unused_space(executable, size):
+    """Smallest sector-aligned hole that holds `size` bytes and a segment entry can address."""
+    ne = struct.unpack_from('<I', executable, 0x3C)[0]
+    alignment = 1 << _word(executable, ne + 0x32)
+    holes = []
+    cursor = 0
+    for start, end in used_ranges(executable):
+        first = cursor + (-cursor) % alignment
+        if start - first >= size and (first + size - 1) // alignment <= 0xFFFF:
+            holes.append((start - first, first))
+        cursor = max(cursor, end)
+    if not holes:
+        raise ValueError('No unused space is left for another segment copy')
+    return min(holes)[1]

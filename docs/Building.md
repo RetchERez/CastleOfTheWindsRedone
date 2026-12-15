@@ -52,3 +52,13 @@ python tools/redone/more_monsters/build_packages.py private-inputs stable-all-in
 This builds the More Monsters and three-mod All-in-One packages. To support direct upgrades, use `--previous-monsters`, `--previous-preview`, `--diabloloot`, or `--black-background` with the folders containing the respective installed EXEs. On 64-bit Windows, pass `roster-dist` to `package_windows.py` to build their self-contained installers.
 
 The sprite sources are in `tools/redone/more_monsters/art`. To regenerate the checked-in DIB and PNG assets, install Pillow and run `draw_more_monsters.py`, `draw_creatures.py`, and `draw_humanoids.py` in that directory.
+
+## Build All-in-One v1.3
+
+v1.3 is the published v1.2 package plus the container fix in `tools/redone/container_fix.py`. It needs Python and the original archive. NASM is not used.
+
+```sh
+python tools/redone/build_container_fix_release.py castle-of-the-winds-redone-all-in-one-full-v1.2-portable.zip private-inputs/castl11a.zip dist/v13
+```
+
+This writes the patch folder to `dist/v13/patches` and the portable ZIP to `dist/v13/assets`. On 64-bit Windows, pass `dist/v13/patches` to `package_windows.py` with `--edition all-in-one-full` to build Windows Setup.

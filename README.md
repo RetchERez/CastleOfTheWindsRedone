@@ -4,7 +4,7 @@ Six mods for both adventures of the original Win16 *Castle of the Winds* v1.1A, 
 
 Redone adds **REDONE** in gold and **BY RETCH** in bold white on one line below the original title logo.
 
-[Download Redone v1.2](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.2) · [v1.1 standalone mods](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.1-updated)
+[Download Redone v1.3](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3) · [v1.1 standalone mods](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.1-updated)
 
 | Package | What it changes |
 | --- | --- |
@@ -55,6 +55,8 @@ Edit `AUDIOMOD\AUDIO.INI` beside the chapter executable to set Music, Effects, a
 [View the individual 640 × 480 screenshots](docs/verification/screenshots), including the Redone title screens for both chapters and a screenshot for each mod.
 
 ## Verification
+
+[v1.3 verification](docs/verification/Redone-v1.3.md) covers the save fix for belts carried in a pack. It is in All-in-One. The standalone mods are the earlier files.
 
 [v1.2 verification](docs/verification/Redone-v1.2.md) covers the native audio and theme checks.
 
