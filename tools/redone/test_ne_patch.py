@@ -8,7 +8,7 @@ import unittest
 WORK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORK))
 from ne_research import Executable
-from ne_patch import relocate_segment
+from ne_patch import relocate_segment, release_space, resource_entries, unused_space
 
 VANILLA = Path(os.environ.get('COTW_VANILLA', 'private-inputs'))
 
@@ -55,6 +55,59 @@ class RelocationTests(unittest.TestCase):
         padded = source.data.ljust(0x10000 << alignment, b'\0')
         with self.assertRaisesRegex(ValueError, 'sector'):
             relocate_segment(padded, 17, source.segments[17].data, {})
+
+
+def small_image(resource_flags=(0x1C10, 0x1C10)):
+    """A file with one segment and two resources packed up to the last byte a segment entry can address."""
+    ne = 0x40
+    image = bytearray(0x10000)
+    image[:2] = b'MZ'
+    struct.pack_into('<I', image, 0x3C, ne)
+    image[ne:ne + 2] = b'NE'
+    segments, resources = 0x40, 0x48
+    names = resources + 2 + 8 + 24 + 2
+    struct.pack_into('<HH', image, ne + 0x04, names, 0)             # entry table
+    struct.pack_into('<H', image, ne + 0x1C, 1)                     # one segment
+    struct.pack_into('<HHHH', image, ne + 0x22, segments, resources, names, names)
+    struct.pack_into('<I', image, ne + 0x2C, ne + names)            # non-resident names
+    struct.pack_into('<H', image, ne + 0x32, 0)                     # segments are addressed in bytes
+    struct.pack_into('<HHHH', image, ne + segments, 0x200, 0x100, 0, 0x100)
+    table = ne + resources
+    struct.pack_into('<HHHI', image, table, 4, 0x8002, 2, 0)
+    for index, (start, end) in enumerate(((0x300, 0x8000), (0x8000, 0x10000))):
+        struct.pack_into('<HHHHHH', image, table + 10 + 12 * index, start >> 4, (end - start) >> 4,
+                         resource_flags[index], 0x8001 + index, 0, 0)
+        image[start:end] = bytes((index + 1) * 16 + value % 13 for value in range(end - start))
+    image[0x200:0x300] = bytes(range(256))
+    return bytes(image)
+
+
+class ReleaseSpaceTests(unittest.TestCase):
+    def read(self, image):
+        return [image[start:end] for _, start, end, _ in resource_entries(image)]
+
+    def test_moves_a_resource_to_the_end_when_no_space_is_left(self):
+        image = small_image()
+        contents = image[0x200:0x300] + b'\x90' * 0x100
+        with self.assertRaisesRegex(ValueError, 'sector'):
+            relocate_segment(image, 1, contents, {})
+        with self.assertRaisesRegex(ValueError, 'No unused space'):
+            unused_space(image, len(contents))
+        result = relocate_segment(image, 1, contents, {}, reuse=True)
+        sector, size = struct.unpack_from('<HH', result, 0x40 + 0x40)
+        self.assertEqual(result[sector:sector + size], contents)
+        self.assertEqual(self.read(result), self.read(image))
+        moved = [entry for entry, before in zip(resource_entries(result), resource_entries(image)) if entry != before]
+        self.assertEqual(len(moved), 1)
+        self.assertGreaterEqual(moved[0][1], len(image))
+
+    def test_leaves_preloaded_resources_in_place(self):
+        image = small_image((0x1C50, 0x1C10))
+        result = release_space(image, 0x400)
+        self.assertEqual(resource_entries(result)[0], resource_entries(image)[0])
+        self.assertGreaterEqual(resource_entries(result)[1][1], len(image))
+        with self.assertRaisesRegex(ValueError, 'No resources can be moved'):
+            release_space(small_image((0x1C50, 0x1C50)), 0x400)
 
 
 if __name__ == '__main__':

@@ -4,7 +4,7 @@ Six mods for both adventures of the original Win16 *Castle of the Winds* v1.1A, 
 
 Redone adds **REDONE** in gold and **BY RETCH** in bold white on one line below the original title logo.
 
-[Download Redone v1.3](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3) · [v1.1 standalone mods](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.1-updated)
+[Download Redone v1.3](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3), which has All-in-One and the standalone mods
 
 | Package | What it changes |
 | --- | --- |
@@ -36,6 +36,8 @@ For a scripted install, extract a portable ZIP and run `python3 apply_redone.py 
 
 Choose a new destination at each step through Enhanced Interface. When selecting a previous install, choose the parent folder that contains both adventure folders. Copy saves into the corresponding adventure folders after installing.
 
+The v1.3 standalone setups also accept a folder made by the earlier standalone setups. To update one mod, choose its folder as the source and a new destination. To update an Enhanced Interface folder, use **Change the theme in an existing installation**. To update Enhanced Audio, run **Install Enhanced Audio** on the folder again.
+
 The standalone Enhanced Interface setup defaults to Warm Stone. All-in-One defaults to Classic. To switch themes, close both games and rerun Setup with **Change the theme in an existing installation** selected.
 
 Select **Preview themes…** to compare Classic, Warm Stone, and Dark Slate before applying a theme. [View all three themes side by side](tools/redone/theme_previews/comparison.png)
@@ -56,7 +58,7 @@ Edit `AUDIOMOD\AUDIO.INI` beside the chapter executable to set Music, Effects, a
 
 ## Verification
 
-[v1.3 verification](docs/verification/Redone-v1.3.md) covers the save fix for belts carried in a pack. It is in All-in-One. The standalone mods are the earlier files.
+[v1.3 verification](docs/verification/Redone-v1.3.md) covers the save fix for belts carried in a pack, in All-in-One and in every standalone mod.
 
 [v1.2 verification](docs/verification/Redone-v1.2.md) covers the native audio and theme checks.
 
