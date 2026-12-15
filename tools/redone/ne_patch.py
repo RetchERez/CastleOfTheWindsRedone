@@ -67,9 +67,14 @@ def relocate_segment(executable, number, contents, selectors, imports=None, reus
     if flags & 0x0100:
         image += struct.pack('<H', len(fixup_records) // 8) + bytes(fixup_records)
 
+    if new_sector > 0xFFFF and reuse:
+        try:
+            start = unused_space(executable, len(image))
+        except ValueError:
+            executable = release_space(executable, len(image))
+            start = unused_space(executable, len(image))
     result = bytearray(executable)
     if new_sector > 0xFFFF and reuse:
-        start = unused_space(executable, len(image))
         result[start:start + len(image)] = image
         new_sector = start >> shift
     elif new_sector > 0xFFFF:
@@ -98,18 +103,77 @@ def used_ranges(executable):
             if flags & 0x0100:
                 end += 2 + 8 * _word(executable, end)
             ranges.append((sector << shift, end))
+    ranges.extend((start, end) for _, start, end, _ in resource_entries(executable))
+    return sorted(ranges)
+
+
+def resource_entries(executable):
+    """List (table entry offset, file start, file end, flags) for every resource."""
+    ne = struct.unpack_from('<I', executable, 0x3C)[0]
     resources = ne + _word(executable, ne + 0x24)
+    entries = []
     if resources != ne + _word(executable, ne + 0x26):
         unit = _word(executable, resources)
         cursor = resources + 2
-        while (kind := _word(executable, cursor)):
+        while _word(executable, cursor):
             count = _word(executable, cursor + 2)
             cursor += 8
             for _ in range(count):
-                offset, length = struct.unpack_from('<HH', executable, cursor)
-                ranges.append((offset << unit, (offset + length) << unit))
+                offset, length, flags = struct.unpack_from('<HHH', executable, cursor)
+                entries.append((cursor, offset << unit, (offset + length) << unit, flags))
                 cursor += 12
-    return sorted(ranges)
+    return entries
+
+
+def release_space(executable, size):
+    """Move load-on-call resources to the end of the file so a segment of `size` bytes fits.
+
+    Resources have their own, wider offset unit, so they can sit past the last
+    sector a segment entry can address. The smallest run of neighbouring
+    resources that frees enough room is copied to the end and its table entries
+    are pointed there. Preloaded resources and the fast-load area stay put.
+    """
+    ne = struct.unpack_from('<I', executable, 0x3C)[0]
+    shift = _word(executable, ne + 0x32)
+    alignment = 1 << shift
+    unit = 1 << _word(executable, ne + _word(executable, ne + 0x24))
+    fast_load = _word(executable, ne + 0x38) << shift
+    fast_end = fast_load + (_word(executable, ne + 0x3A) << shift)
+    movable = {(start, end): [] for _, start, end, flags in resource_entries(executable)
+               if not flags & 0x0040 and (end <= fast_load or start >= fast_end)}
+    for entry, start, end, _ in resource_entries(executable):
+        if (start, end) in movable:
+            movable[start, end].append(entry)
+    ranges = sorted(set(used_ranges(executable)))
+    best = None
+    for first, span in enumerate(ranges):
+        if span not in movable:
+            continue
+        before = max((end for _, end in ranges[:first]), default=0)
+        hole = before + (-before) % alignment
+        if hole >> shift > 0xFFFF:
+            break
+        moved = 0
+        for last in range(first, len(ranges)):
+            if ranges[last] not in movable:
+                break
+            moved += ranges[last][1] - ranges[last][0]
+            limit = ranges[last + 1][0] if last + 1 < len(ranges) else len(executable)
+            if limit - hole >= size:
+                if best is None or moved < best[0]:
+                    best = (moved, first, last)
+                break
+    if best is None:
+        raise ValueError('No resources can be moved to make room for another segment copy')
+    result = bytearray(executable)
+    for start, end in ranges[best[1]:best[2] + 1]:
+        result.extend(b'\0' * ((-len(result)) % unit))
+        if len(result) // unit > 0xFFFF:
+            raise ValueError('A moved resource would overflow the resource offset field')
+        for entry in movable[start, end]:
+            struct.pack_into('<H', result, entry, len(result) // unit)
+        result.extend(executable[start:end])
+    return bytes(result)
 
 
 def unused_space(executable, size):

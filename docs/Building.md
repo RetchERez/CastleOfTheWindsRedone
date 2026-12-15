@@ -62,3 +62,15 @@ python tools/redone/build_container_fix_release.py castle-of-the-winds-redone-al
 ```
 
 This writes the patch folder to `dist/v13/patches` and the portable ZIP to `dist/v13/assets`. On 64-bit Windows, pass `dist/v13/patches` to `package_windows.py` with `--edition all-in-one-full` to build Windows Setup.
+
+## Build the standalone v1.3 packages
+
+The standalone v1.3 packages are the published v1.1 packages with the same container fix on every game they install. Put the published v1.1 standalone ZIP files in one folder. Pass the earlier release ZIP files with `--history`, so the builder can rebuild every game the packages accept as input, and the Enhanced Audio v1.2 Setup payload folder with `--audio`.
+
+```sh
+python tools/redone/build_standalone_fix_release.py published-v1.1 private-inputs/castl11a.zip dist/standalone --history earlier-releases --history castle-of-the-winds-redone-all-in-one-full-v1.2-portable.zip --audio NativeAudio
+python tools/redone/package_audio_setup.py dist/standalone/audio/NativeAudio dist/standalone/assets
+python tools/redone/package_windows.py dist/standalone/patches dist/standalone/assets --edition diablo-loot --edition more-monsters --edition more-equipment --edition graphics-overhaul --edition enhanced-interface
+```
+
+The first command writes the portable and BPS ZIP files and `Standalone Builds.json`, which maps each earlier game to its fixed game. The other two need 64-bit Windows and PyInstaller.
