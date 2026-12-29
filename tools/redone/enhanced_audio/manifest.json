@@ -1,16 +1,20 @@
 {
   "music": {
     "title": {
-      "loop": true
+      "loop": true,
+      "loop_start": 296182
     },
     "hamlet": {
-      "loop": true
+      "loop": true,
+      "loop_start": 340288
     },
     "bjarnarhaven": {
-      "loop": true
+      "loop": true,
+      "loop_start": 251096
     },
     "crossroads": {
-      "loop": true
+      "loop": true,
+      "loop_start": 340288
     },
     "story_loss": {
       "loop": false
@@ -19,22 +23,28 @@
       "loop": false
     },
     "hrungnir": {
-      "loop": true
+      "loop": true,
+      "loop_start": 80828
     },
     "utgardhalok": {
-      "loop": true
+      "loop": true,
+      "loop_start": 79414
     },
     "rungnir": {
-      "loop": true
+      "loop": true,
+      "loop_start": 100679
     },
     "thrym": {
-      "loop": true
+      "loop": true,
+      "loop_start": 211134
     },
     "thiassa": {
-      "loop": true
+      "loop": true,
+      "loop_start": 229802
     },
     "surtur": {
-      "loop": true
+      "loop": true,
+      "loop_start": 73912
     },
     "ending": {
       "loop": false
@@ -43,13 +53,16 @@
       "loop": false
     },
     "optional_mine": {
-      "loop": true
+      "loop": true,
+      "loop_start": 180768
     },
     "optional_fortress": {
-      "loop": true
+      "loop": true,
+      "loop_start": 138652
     },
     "optional_castle": {
-      "loop": true
+      "loop": true,
+      "loop_start": 386549
     }
   },
   "sfx": {
@@ -277,6 +290,51 @@
     ],
     "outdoor_air": [
       "outdoor_air01.wav"
+    ],
+    "bow_draw": [
+      "bow_draw.wav"
+    ],
+    "bow_shot": [
+      "bow_shot.wav"
+    ],
+    "bow_hit": [
+      "bow_hit.wav"
+    ],
+    "bow_miss": [
+      "bow_miss.wav"
+    ],
+    "arrows_loaded": [
+      "arrows_loaded.wav"
+    ],
+    "quest_taken": [
+      "quest_taken.wav"
+    ],
+    "quest_done": [
+      "quest_done.wav"
+    ],
+    "skill_learned": [
+      "skill_learned.wav"
+    ],
+    "torch_light": [
+      "torch_light.wav"
+    ],
+    "torch_out": [
+      "torch_out.wav"
+    ],
+    "rain": [
+      "rain.wav"
+    ],
+    "snow_wind": [
+      "snow_wind.wav"
+    ],
+    "night_crickets": [
+      "night_crickets.wav"
+    ],
+    "night_owl": [
+      "night_owl.wav"
+    ],
+    "morning_birds": [
+      "morning_birds.wav"
     ]
   }
 }

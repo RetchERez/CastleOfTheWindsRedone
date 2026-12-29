@@ -198,6 +198,9 @@ def repack_resources(executable, part, additional_records, edit):
             pack_into('<H', result, position, new_offset // segment_paragraph)
 
     shift = 5
+    while len(result) + sum(len(item.body) + (1 << shift) for _, records in types.values()
+                            for item in records.values()) > 0xFFFF << shift:
+        shift += 1                                    # larger units reach further into a large file
     quantum = 1 << shift
     result.extend(b'\0' * (_align(len(result), quantum) - len(result)))
     table = bytearray(pack('<H', shift))

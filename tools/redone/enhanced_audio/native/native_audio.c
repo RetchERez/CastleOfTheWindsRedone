@@ -13,7 +13,7 @@
 #define INVALID_FILE ((HFILE)-1)
 #define MIDI_AUTO ((UINT)-2)
 #define BANK_MUSIC_COUNT 17
-#define BANK_EFFECT_COUNT 89
+#define BANK_EFFECT_COUNT 104
 #define BANK_ENTRY_COUNT (BANK_MUSIC_COUNT + BANK_EFFECT_COUNT)
 #define BANK_MAGIC "COTWAUD1"
 #define BANK_MAGIC_SIZE (sizeof(BANK_MAGIC) - 1)
@@ -29,6 +29,8 @@ enum Event {
     ACTION = 14, WEAPON_STRIKE, CREATURE_STRIKE, STORY = 20
 };
 enum Area { AREA_SILENT, AREA_TOWN, AREA_OUTDOOR, AREA_DUNGEON };
+enum Weather { DRY, RAIN, SNOW };
+enum Daytime { DAY, DAWN, NIGHT };
 struct MidiEvent { DWORD time, message; };
 struct Voice { HFILE file; DWORD remaining, started; UINT gain; };
 struct BankEntry { DWORD offset, size; };
@@ -54,8 +56,17 @@ static const BYTE spell_cue[] = {
     CUE_HEAL, CUE_ICE, CUE_HEAL, CUE_FIRE, CUE_LIGHTNING, CUE_CURSE,
     CUE_SHIELD, CUE_SHIELD, CUE_SHIELD, CUE_SHIELD, CUE_SHIELD, CUE_SLEEP,
     CUE_SLOW, CUE_TELEPORT, CUE_TELEPORT, CUE_HEAL, CUE_FIRE, CUE_LIGHTNING,
-    CUE_HEAL, CUE_TRANSFORM, CUE_TRAP, CUE_ARCANE, CUE_TELEPORT, CUE_SUMMON
+    CUE_HEAL, CUE_TRANSFORM, CUE_TRAP, CUE_ARCANE, CUE_TELEPORT, CUE_SUMMON,
+    /* More Spells: Thunderclap, Haste, Slumber, Magic Map. */
+    CUE_LIGHTNING, CUE_SHIELD, CUE_SLEEP, CUE_DETECT
 };
+/* Sounds the other Redone mods ask for, by number. */
+static const BYTE mod_cue[] = {
+    CUE_NONE, CUE_BOW_DRAW, CUE_BOW_SHOT, CUE_BOW_HIT, CUE_BOW_MISS, CUE_ARROWS_LOADED,
+    CUE_QUEST_TAKEN, CUE_QUEST_DONE, CUE_SKILL_LEARNED, CUE_TORCH_LIGHT, CUE_TORCH_OUT
+};
+#define MOD_SLOTS 4
+static const BYTE weather_cue[] = { CUE_NONE, CUE_RAIN, CUE_SNOW_WIND };
 static const BYTE action_cue[] = {
     CUE_NONE, CUE_DOOR, CUE_DOOR_CLOSE, CUE_STAIRS, CUE_COIN, CUE_COIN,
     CUE_COIN, CUE_PICKUP, CUE_DROP, CUE_EQUIP, CUE_CHEST, CUE_LEVEL, CUE_ARROW,
@@ -173,6 +184,11 @@ static BOOL output_music[BUFFER_COUNT];
 static short pcm[BUFFER_COUNT][MUSIC_SAMPLES], input[MUSIC_SAMPLES];
 static long mix[MUSIC_SAMPLES];
 static char assets[PATH_CAPACITY];
+static UINT mod_state, weather, weather_playing, weather_gain, weather_slot;
+static DWORD weather_remaining, arrow_time;
+static HFILE weather_file = INVALID_FILE;
+static BOOL arrow_flies;
+static UINT landing;
 
 static void path_for(LPSTR path, LPCSTR name)
 {
@@ -221,6 +237,8 @@ static BOOL music_in_queue(void)
     return FALSE;
 }
 
+static void close_weather(void);
+
 static void clear_voices(BOOL keep_music)
 {
     UINT i;
@@ -266,6 +284,7 @@ static void close_audio(void)
     if (relay)
         KillTimer(relay, 1);
     clear_voices(FALSE);
+    close_weather();
     stop_track();
     if (wave) {
         for (i = 0; i < prepared_buffers; ++i)
@@ -421,6 +440,10 @@ static BOOL open_track_music(void)
             if (!alias || !open_loose_music(alias))
                 return FALSE;
         }
+    }
+    if (loop_start[track] >= music_size) {
+        close_music_stream();
+        return FALSE;
     }
     music_remaining = music_size;
     trace("music-wav", track, 0);
@@ -579,10 +602,116 @@ static void cue(UINT family, BOOL ambient)
     trace(ambient ? "ambience" : "effect", family, clip);
 }
 
+static void close_weather(void)
+{
+    if (weather_file != INVALID_FILE)
+        _lclose(weather_file);
+    weather_file = INVALID_FILE;
+    weather_playing = DRY;
+    weather_gain = 0;
+}
+
+/* Rain and wind go round without a seam and fade in and out. */
+static void update_weather(void)
+{
+    if (weather_playing || !weather || !ambience_volume || !packed_bank)
+        return;
+    weather_slot = BANK_MUSIC_COUNT + variants[weather_cue[weather]].first - 1;
+    weather_file = open_bank_entry(weather_slot);
+    if (weather_file == INVALID_FILE)
+        return;
+    weather_remaining = bank_entries[weather_slot].size;
+    weather_playing = weather;
+    weather_gain = 0;
+    trace("weather", weather, 0);
+}
+
+static BOOL mix_weather(UINT samples)
+{
+    UINT j, part, done = 0, goal = (ambience_volume * 154U + 50) / 100;
+    UINT bytes = samples * sizeof(*input);
+    LONG start = (LONG)bank_entries[weather_slot].offset;
+    if (weather_playing != weather || ended)
+        goal = 0;
+    if (weather_gain < goal)
+        ++weather_gain;
+    else if (weather_gain > goal)
+        --weather_gain;
+    if (!weather_gain) {
+        close_weather();
+        return FALSE;
+    }
+    while (done < bytes) {
+        part = weather_remaining > bytes - done ? bytes - done : (UINT)weather_remaining;
+        if (_lread(weather_file, (char *)input + done, part) != part) {
+            close_weather();
+            return FALSE;
+        }
+        done += part;
+        weather_remaining -= part;
+        if (!weather_remaining) {
+            if (_llseek(weather_file, start, 0) != start) {
+                close_weather();
+                return FALSE;
+            }
+            weather_remaining = bank_entries[weather_slot].size;
+            trace("weather-loop", weather_playing, 0);
+        }
+    }
+    for (j = 0; j < samples; ++j)
+        mix[j] += ((long)input[j] * weather_gain) >> 8;
+    return TRUE;
+}
+
+/* This runs on the game's own stack, which lies in the game's data segment. */
+static BYTE FAR *mod_bytes(void)
+{
+    UINT here;
+    return mod_state ? (BYTE FAR *)MAKELP(SELECTOROF((LPVOID)&here), mod_state) : NULL;
+}
+
+static void play_mod_sounds(void)
+{
+    BYTE FAR *mods = mod_bytes();
+    UINT i, sound;
+    weather = DRY;
+    if (!mods)
+        return;
+    for (i = 0; i < MOD_SLOTS; ++i) {
+        sound = mods[i];
+        mods[i] = 0;
+        if (!sound || sound >= sizeof(mod_cue) || ended)
+            continue;
+        if (mod_cue[sound] == CUE_BOW_SHOT) {
+            arrow_flies = TRUE;
+            arrow_time = timeGetTime();
+        } else if (mod_cue[sound] == CUE_BOW_MISS || mod_cue[sound] == CUE_BOW_HIT) {
+            landing = mod_cue[sound];
+            continue;
+        }
+        cue(mod_cue[sound], FALSE);
+    }
+    if (landing)
+        arrow_flies = FALSE;
+    if (!ended && !watch_title && mods[MOD_SLOTS] < sizeof(weather_cue))
+        weather = mods[MOD_SLOTS];
+}
+
+/* An arrow is heard to land a moment after it was shot; every other blow at once. */
+static void blow(UINT plain, UINT arrow)
+{
+    if (arrow_flies && timeGetTime() - arrow_time < 1500)
+        landing = arrow;
+    else
+        cue(plain, FALSE);
+    arrow_flies = FALSE;
+}
+
 static int read_music_buffer(void)
 {
     UINT prefix, needed, read_bytes, j;
-    LONG start = (LONG)music_offset;
+    LONG start = (LONG)(music_offset + loop_start[track]);
+    DWORD size = music_size - loop_start[track];
     prefix = music_remaining < sizeof(input) ? (UINT)music_remaining : sizeof(input);
     if (prefix && _lread(music_file, input, prefix) != prefix)
         return -1;
@@ -592,7 +721,7 @@ static int read_music_buffer(void)
     if (_llseek(music_file, start, 0) != start)
         return -1;
     needed = sizeof(input) - prefix;
-    read_bytes = music_size < needed ? (UINT)music_size : needed;
+    read_bytes = size < needed ? (UINT)size : needed;
     if (_lread(music_file, (char *)input + prefix, read_bytes) != read_bytes)
         return -1;
     if (read_bytes < needed) {
@@ -603,7 +732,7 @@ static int read_music_buffer(void)
         if (_llseek(music_file, start + read_bytes, 0) != start + read_bytes)
             return -1;
     }
-    music_remaining = music_size - read_bytes;
+    music_remaining = size - read_bytes;
     trace("music-loop", track, 0);
     return MUSIC_SAMPLES;
 }
@@ -659,6 +788,8 @@ static void fill_wave(void)
         if (!voice->remaining)
             close_voice(voice);
     }
+    if (weather_playing && mix_weather(voice_bytes / sizeof(*input)))
+        mixed_samples = voice_bytes / sizeof(*input);
     if (!mixed_samples)
         return;
     for (j = 0; j < mixed_samples; ++j) {
@@ -729,6 +860,9 @@ static void audio_event(UINT event, UINT detail)
 {
     UINT requested;
     trace("event", event, detail);
+    if (event == TITLE)
+        mod_state = detail;
+    play_mod_sounds();
     switch (event) {
     case TITLE:
         area = AREA_SILENT;
@@ -760,7 +894,7 @@ static void audio_event(UINT event, UINT detail)
             cue(action_cue[detail], FALSE);
         break;
     case WEAPON_STRIKE:
-        if (!ended && detail < sizeof(weapon_cue))
+        if (!ended && detail < sizeof(weapon_cue) && !(arrow_flies && timeGetTime() - arrow_time < 1500))
             cue(weapon_cue[detail], FALSE);
         break;
     case CREATURE_STRIKE:
@@ -798,9 +932,9 @@ static void audio_event(UINT event, UINT detail)
         else if (detail >= 0x81 && detail <= 0x83)
             cue(CUE_ARMOR, FALSE);
         else if (detail == 0x1b || detail == 0x1f || detail == 0x7f || detail == 0x80 || detail == 0xd5)
-            cue(CUE_MISS, FALSE);
+            blow(CUE_MISS, CUE_BOW_MISS);
         else if (detail != 0x1a && detail != 0xd3)
-            cue(CUE_HIT, FALSE);
+            blow(CUE_HIT, CUE_BOW_HIT);
         break;
     case BOSS_ENGAGED:
         requested = boss_track(detail);
@@ -840,7 +974,14 @@ static void timer_tick(void)
     update_title();
     now = timeGetTime();
     if (!ended && !boss && !story && area >= AREA_OUTDOOR && (long)(now - next_ambience) >= 0) {
-        UINT family = CUE_OUTDOOR_AIR;
+        BYTE FAR *mods = mod_bytes();
+        UINT family = CUE_OUTDOOR_AIR, daytime = mods ? mods[MOD_SLOTS + 1] : DAY;
+        if (area == AREA_OUTDOOR && !weather) {
+            if (daytime == NIGHT)
+                family = random_below(4) ? CUE_NIGHT_CRICKETS : CUE_NIGHT_OWL;
+            else if (daytime == DAWN)
+                family = CUE_MORNING_BIRDS;
+        }
         if (area == AREA_DUNGEON) {
 #if CHAPTER == 1
             family = map <= 6 ? CUE_MINE_AIR : CUE_FORTRESS_AIR;
@@ -853,6 +994,12 @@ static void timer_tick(void)
         cue(family, TRUE);
         next_ambience = now + 9000 + random_below(13000);
     }
+    play_mod_sounds();
+    if (landing && now - arrow_time >= 250) {
+        cue(landing, FALSE);
+        landing = CUE_NONE;
+    }
+    update_weather();
     play_midi(now);
     fill_wave();
     if (music_file != INVALID_FILE && !failed)

@@ -1,5 +1,32 @@
 # Build Castle of the Winds Redone
 
+## Build v2.0
+
+v2.0 has one Setup for every mix of options. It holds 192 prepared games (the older mods, themes and Enhanced Audio) as differences from the originals, and adds the new mods on the player's PC without NASM.
+
+You need Python 3.10 or later, Capstone, Pillow, NASM, the original `castl11a.zip`, the v1.3 release ZIP files, and a build of the Enhanced Audio DLLs. Setup itself is built on 64-bit Windows with PyInstaller.
+
+```sh
+cd tools/redone
+python make_bases.py castl11a.zip v1.3-zips bases --nasm nasm
+python make_library.py learn bases library.json --nasm nasm
+python make_library.py check bases library.json --nasm nasm --seed 1 --count 60
+python make_library.py cover bases library.json --seed -1
+python package_setup.py castl11a.zip bases library.json audio-build audio-settings pictures package
+python build_setup.py package output
+```
+
+- `learn` assembles the new mods and stores their code; run it again after any change to an `.asm` or `.inc` file. `check` and `cover` refuse a library that is out of date
+- `check` compares games made with and without NASM, byte for byte
+- `cover --seed -1` makes every possible mix once and takes long; `--seed 2 --count 800` is a quick sample
+- `audio-build` holds `COTAUD1.DLL` and `COTAUD2.DLL`, with `REDONE.AUD` in the folder above it; `audio-settings` holds `AUDIO.INI` and `WAVONLY.ON`; and `pictures` holds one PNG for every option and theme (see `screenshots/v2.0`)
+
+The names and texts of the options are in `options.py`, the order of the mods in `compose.py`, the quests in `quest_table.py` and the treasures in `treasures.py`. `test_redone_install.py` tests the installer.
+
+The sections below describe the older packages.
+
+## Build the v1.0 packages
+
 Building requires Python 3.10 or later, Capstone for Python, and NASM on your `PATH`. The installer in a release ZIP only needs Python.
 
 Extract the clean 16-bit v1.1A archive into a local folder with all four files.

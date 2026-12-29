@@ -11,11 +11,15 @@ def main():
     stage = Path(sys.argv[1])
     headers = ["enum { TRACK_NONE,"]
     loops = ["0"]
+    starts = ["0"]
     for track, info in manifest["music"].items():
         headers.append(f"    TRACK_{track.upper()},")
         loops.append(str(int(info["loop"])))
+        starts.append(f"{2 * info.get('loop_start', 0)}UL")
     headers += ["    TRACK_COUNT", "};",
-                "static const BYTE loop_track[] = {" + ", ".join(loops) + "};"]
+                "static const BYTE loop_track[] = {" + ", ".join(loops) + "};",
+                "/* Where a song goes on when it reaches its end, in bytes. */",
+                "static const DWORD loop_start[] = {" + ", ".join(starts) + "};"]
 
     headers.append("enum { CUE_NONE,")
     variants = [(0, 0)]

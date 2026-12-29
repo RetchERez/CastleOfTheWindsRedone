@@ -13,8 +13,7 @@ import tempfile
 SOURCE = Path(__file__).resolve().parent
 WORK = SOURCE.parent
 sys.path.insert(0, str(WORK))
-from ne_research import Executable
-from ne_patch import relocate_segment
+from ne_patch import relocate_segment, widen
 
 
 @dataclass(frozen=True)
@@ -115,10 +114,44 @@ def with_map_background(exe, game, black=True):
 
 
 def build(source, game, color_icons=True):
+    from ne_research import Executable      # needs Capstone, which the installer does not have
     exe = Executable(source)
     if hashlib.sha256(exe.data).hexdigest() != game.digest:
         raise ValueError(f'{source.name} must be unmodified Win16 v1.1A')
+    return add_loot(exe, game, color_icons)
 
+
+def loot_hooks(game):
+    """Where Diablo Loot enters the game: (segment, offset, the original bytes)."""
+    return ((game.shop, game.stock_new, bytes.fromhex('8bf00bf6')),
+            (game.shop, game.stock_refill, bytes.fromhex('8bf00bf6')),
+            (game.reward, game.reward_start, bytes.fromhex('8a45162ae4')),
+            (game.formatter[0], 0x082A, bytes.fromhex('f6470901')),
+            (game.formatter[0], 0x0E38, bytes.fromhex('5e5f4d4d')),
+            (game.factory[0], game.icon_select, b'\xff\x36' + struct.pack('<H', game.instance_cell)),
+            (game.factory[0], game.successful_equip, bytes.fromhex('f6440901')))
+
+
+def remove_loot(data, game):
+    """The same game without Diablo Loot: its code stays in the file but is never entered.
+
+    The hook that picks an item's icon stays too: More Equipment shares it, and without
+    enchanted items it always picks the ordinary icon."""
+    from container_fix import Image
+    image = Image(data)
+    data = bytearray(data)
+    for segment, offset, original in loot_hooks(game):
+        if offset == game.icon_select:
+            continue
+        at = image.segment(segment)[0] + offset
+        if data[at] != 0xE9 or data[at + 3:at + len(original)] != b'\x90' * (len(original) - 3):
+            raise ValueError('Diablo Loot is not where it was expected')
+        data[at:at + len(original)] = original
+    return bytes(data)
+
+
+def add_loot(exe, game, color_icons=True):
+    """Diablo Loot on an original or already modded game."""
     shared = {
         'RNG_SEGMENT': game.rng[0], 'RNG_OFFSET': game.rng[1],
         'ITEM_SEGMENT': game.factory[0], 'ITEM_FACTORY': game.factory[1],
@@ -137,7 +170,7 @@ def build(source, game, color_icons=True):
     redirect(shop_body, game.stock_new, tab, labels[0])
     redirect(shop_body, game.stock_refill, tab, labels[1])
     shop_body.extend(payload)
-    patched = relocate_segment(exe.data, game.shop, shop_body, selectors, imports)
+    patched = relocate_segment(exe.data, game.shop, shop_body, selectors, imports, reuse=True)
 
     reward = exe.segments[game.reward]
     reward_body = bytearray(reward.data.ljust(reward.allocation, b'\0'))
@@ -148,7 +181,7 @@ def build(source, game, color_icons=True):
     }, 1)
     redirect(reward_body, game.reward_start, bytes.fromhex('8a45162ae4'), labels[0])
     reward_body.extend(payload)
-    patched = relocate_segment(patched, game.reward, reward_body, selectors, imports)
+    patched = relocate_segment(patched, game.reward, reward_body, selectors, imports, reuse=True)
 
     names = exe.segments[game.formatter[0]]
     names_body = bytearray(names.data.ljust(names.allocation, b'\0'))
@@ -159,7 +192,7 @@ def build(source, game, color_icons=True):
     redirect(names_body, 0x082A, bytes.fromhex('f6470901'), labels[0])
     redirect(names_body, 0x0E38, bytes.fromhex('5e5f4d4d'), labels[1])
     names_body.extend(payload)
-    patched = relocate_segment(patched, names.index, names_body, selectors, imports)
+    patched = relocate_segment(patched, names.index, names_body, selectors, imports, reuse=True)
 
     mapping = {}
     if color_icons:
@@ -180,11 +213,14 @@ def build(source, game, color_icons=True):
     redirect(ui_body, game.icon_select, b'\xff\x36' + struct.pack('<H', game.instance_cell), labels[0])
     redirect(ui_body, game.successful_equip, bytes.fromhex('f6440901'), labels[1])
     ui_body.extend(payload)
-    patched = relocate_segment(patched, ui.index, ui_body, selectors, imports)
+    patched = relocate_segment(patched, ui.index, ui_body, selectors, imports, reuse=True)
 
     if color_icons:
         part = 1 if game is GAMES[1] else 2
-        patched, installed_mapping = add_loot_icons(patched, part)
+        try:
+            patched, installed_mapping = add_loot_icons(patched, part)
+        except ValueError:                  # a moved segment lies between the resources: tidy the file first
+            patched, installed_mapping = add_loot_icons(widen(patched, 0), part)
         if mapping != installed_mapping:
             raise ValueError('Compiled and installed rarity icon IDs disagree')
     return patched

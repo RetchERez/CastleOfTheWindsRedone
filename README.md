@@ -1,67 +1,123 @@
 # Castle of the Winds I & II: Redone
 
-Six mods for both adventures of the original Win16 *Castle of the Winds* v1.1A, by **RetchERezzed**.
+Fourteen options for both adventures of the original Win16 *Castle of the Winds* v1.1A, by **RetchERezzed**. One Setup installs any mix of them, with a picture and a short text for each.
 
-Redone adds **REDONE** in gold and **BY RETCH** in bold white on one line below the original title logo.
+[Download Redone v2.0](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.0)
 
-[Download Redone v1.3](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3), which has All-in-One and the standalone mods
+![New walls, textures and icons](screenshots/v2.0/graphics-overhaul.png)
 
-| Package | What it changes |
+## Options
+
+Everything except Darkness is on unless you change it.
+
+### Loot and items
+
+| Option | What it changes |
 | --- | --- |
-| **All-in-One** | Installs the gameplay and graphics mods, Enhanced Interface themes, and Enhanced Audio |
-| **Diablo Loot** | Adds randomized gear to enemy drops and shops, with blue Enchanted, yellow Rare, and orange Legendary marks. Cursed gear reveals its rarity when equipped |
-| **More Monsters** | Adds 25 enemy types in Part I and 40 in Part II, with original 32 × 32 sprites and the existing spawn points |
-| **More Equipment** | Adds 16 weapons and 12 other equipment types to each game, including the Buckler and Potion Belt |
-| **Graphics Overhaul** | Gives unexplored dungeon areas a black background and updates walls, outdoor textures, town details, monster art, item icons, and toolbar icons. Town graphics include wooden signs and reddish-brown roofs. Keeps the original dungeon floors, road layouts, and cobblestone |
-| **Enhanced Interface** | Adds Warm Stone and Dark Slate themes for both adventures. Classic restores the appearance of the selected build |
-| **Enhanced Audio** | Adds an original offline score and effects in both adventures, with location and story music, six distinct boss themes, and independent music, effects, and ambience levels |
+| **Diablo Loot** | Enemies and shops can have Enchanted (blue), Rare (yellow) and Legendary (orange) gear with random bonuses. Cursed gear shows what it is once you put it on |
+| **Monster Drops** | Enemies drop things that suit them. Fifteen named treasures: ten lie in the dungeons and five belong to bosses |
+| **More Equipment** | 16 weapons and 12 other pieces in each part, from sickles and bucklers to great axes and potion belts |
+| **Bows** | Short, long and elven bows. A bow stays in your pack and holds its own arrows; press T to shoot. Bundles of arrows refill it |
+
+### Hero and magic
+
+| Option | What it changes |
+| --- | --- |
+| **Classes and Skills** | Warrior, Rogue, Ranger, Mage, Priest, or an Adventurer who sets their own attributes. 25 skills, open to every class. Needs Bows |
+| **More Spells** | Thunderclap, Drain Life, Haste, Restoration, Teleport Away, Slumber and Magic Map |
+| **Rebalanced** | Overpriced spells cost less mana, small attribute gains count, a new level restores drained attributes, and Part II shops keep up with your level. Enemies are not harder |
+
+### World
+
+| Option | What it changes |
+| --- | --- |
+| **More Monsters** | 25 new enemies in Part I and 40 in Part II |
+| **Side Quests** | 9 quests in Part I and 10 in Part II, all from new people. Needs Classes and Skills |
+| **Time & Weather** | Day and night outside, lit windows, chimney smoke, and light rain or snow now and then. Nothing changes indoors or below ground |
+| **Darkness** | You need a torch in the dungeons. Torches burn out, stack and are sold in shops. Off unless you choose it, and you can switch it on or off in the File menu |
+
+### Look, sound and controls
+
+| Option | What it changes |
+| --- | --- |
+| **Graphics Overhaul** | Brick walls in castles, dark rock in caves, and better outdoor textures, buildings, monsters and icons. Unexplored places are black. The dungeon floors are the original ones |
+| **Enhanced Audio** | A full score with boss themes, sound effects and ambience, each with its own volume |
+| **WASD Controls** | Walk with W, A, S and D. The arrow keys and number pad still work |
+
+There are three window themes: Classic, Warm Stone and Dark Slate. [Pictures of every option and theme](screenshots/v2.0)
 
 ## Install
 
-1. Get the original, working registered Win16 v1.1A archive (`castl11a.zip`). It contains both games and their Help files. [Original game archive at Boxedwine](https://www.boxedwine.org/app/castleofthewindows/)
-2. On 64-bit Windows, open Windows Setup and click **Choose ZIP…** to select `castl11a.zip` as downloaded. If you already extracted the archive, click **Choose folder…** and select the folder containing both `CASTLE1.EXE` and `CASTLE2.EXE` and their matching `.HLP` files
-3. Setup checks the selected files. Once it confirms both games, keep the proposed destination or choose a new one and click **Install**. Click **Open install folder** when Setup finishes
-4. Run `CASTLE1.EXE` for *A Question of Vengeance* or `CASTLE2.EXE` for *Lifthransir's Bane* in a Win16 runtime
+1. Get the original registered Win16 v1.1A archive, `castl11a.zip`. It holds both games and their Help files. [Original game archive at Boxedwine](https://www.boxedwine.org/app/castleofthewindows/)
+2. Run the Windows Setup on 64-bit Windows and click **Original ZIP…** to choose `castl11a.zip`
+3. Choose your options, theme and folder, then click **Install**
+4. Start `CASTLE1.EXE` for *A Question of Vengeance* or `CASTLE2.EXE` for *Lifthransir's Bane* in Windows 3.1 or another Win16 setup
 
-For a scripted install, extract a portable ZIP and run `python3 apply_redone.py castl11a.zip Castle-Redone`. For Graphics Overhaul or More Equipment on the original release, the BPS archives provide per-game apply and restore patches and executable checksums.
+These are 16-bit games, so 64-bit Windows cannot start them by itself. Setup installs the games but no Windows 3.1.
 
-### Install the mods individually
+### Change your options later
 
-1. Install **Diablo Loot** from the original ZIP or extracted game folder
-2. Install **More Monsters** from the Diablo Loot output folder
-3. Install **More Equipment** from the More Monsters output folder
-4. Install **Graphics Overhaul** from the More Equipment output folder
-5. Install **Enhanced Interface** from the Graphics Overhaul output folder and select your theme
-6. Run **Enhanced Audio Setup** and select the folder containing both adventures
+Run Setup again and choose the installed folder. Saves and audio settings stay.
 
-Choose a new destination at each step through Enhanced Interface. When selecting a previous install, choose the parent folder that contains both adventure folders. Copy saves into the corresponding adventure folders after installing.
+If a hero already has gear, spells or skills from an option, do not remove that option. Setup warns you when the folder has saves.
 
-The v1.3 standalone setups also accept a folder made by the earlier standalone setups. To update one mod, choose its folder as the source and a new destination. To update an Enhanced Interface folder, use **Change the theme in an existing installation**. To update Enhanced Audio, run **Install Enhanced Audio** on the folder again.
+### Update from v1.x All-in-One
 
-The standalone Enhanced Interface setup defaults to Warm Stone. All-in-One defaults to Classic. To switch themes, close both games and rerun Setup with **Change the theme in an existing installation** selected.
+Choose the old folder in Setup, then `castl11a.zip`. Setup keeps a copy of the old game files in `Redone Setup` and leaves your saves in place.
 
-Select **Preview themes…** to compare Classic, Warm Stone, and Dark Slate before applying a theme. [View all three themes side by side](tools/redone/theme_previews/comparison.png)
+A hero from an older version becomes an Adventurer and gets the skill and attribute points they would have earned by now. Copy your saves before you update. A save from v2.0 is not meant to go back to an older version.
 
-Keep the `CASTLE1 Classic.bak` and `CASTLE2 Classic.bak` files beside the game executables. Setup uses these backups to switch themes and restore Classic. v1.1 Updated preserves the Redone title when it switches a supported older installation and replaces its legacy `.bin` backups with `.bak` files. It also recognizes both chapters in the Collection repack's `Win3.1` folder.
+### Without the Windows Setup
 
-### Enhanced Audio
+The portable ZIP needs Python 3.
 
-Play using the usual chapter executable or the Collection's existing shortcut. The score and 89 effects are integrated into the game audio bank. Outdoor travel, mines, the fortress, and the castle each have their own ambience.
+```sh
+python apply_redone.py castl11a.zip Redone
+python apply_redone.py castl11a.zip Redone --add darkness --theme dark
+python apply_redone.py castl11a.zip Redone --only bows classes
+python apply_redone.py Redone Redone --leave-out wasd
+```
 
-Edit `AUDIOMOD\AUDIO.INI` beside the chapter executable to set Music, Effects, and Ambience from 0 to 100. Dungeon music and footsteps default to off. Set `Enabled=0` to return to the original game sound. See [the music and sound effect credits](tools/redone/enhanced_audio/licenses/Audio%20Credits.txt).
+## Keys
 
-## In-game preview
+| Action | Normal | With WASD Controls |
+| --- | --- | --- |
+| Skills and attributes | A | K |
+| Quest Log | Q | J |
+| Shoot a bow | T | T |
+| Light or put out a torch | E | E |
+| Search | S | H |
+| Disarm | D | L |
 
-![Labeled native screenshots for Redone v1.0](docs/verification/Redone-v1.0-Labeled-Portrait.png)
+## Classes and skills
 
-[View the individual 640 × 480 screenshots](docs/verification/screenshots), including the Redone title screens for both chapters and a screenshot for each mod.
+| Class | Strength | Intelligence | Constitution | Dexterity | First skill |
+| --- | --- | --- | --- | --- | --- |
+| Warrior | 64 | 40 | 66 | 60 | Weapon Training |
+| Rogue | 64 | 38 | 62 | 66 | Quick Feet |
+| Ranger | 60 | 40 | 60 | 70 | Marksman |
+| Mage | 36 | 72 | 56 | 66 | Deep Mind |
+| Priest | 50 | 66 | 64 | 50 | Healing Hands |
 
-## Verification
+Every class has its own picture for a man and a woman. The Warrior keeps the original ones, and a custom icon still works.
 
-[v1.3 verification](docs/verification/Redone-v1.3.md) covers the save fix for belts carried in a pack, in All-in-One and in every standalone mod.
+An Adventurer starts at 45 in everything with 50 points to hand out and 3 skill points.
 
-[v1.2 verification](docs/verification/Redone-v1.2.md) covers the native audio and theme checks.
+Every new level gives one skill point and two attribute points. No gear, spell or skill is locked to a class. The last two skills of each column need points in that column first.
 
-[v1.1 installer verification](docs/verification/Redone-v1.1.md) covers source checks, installation, and binary comparisons with v1.0.
+Side quests also pay in skill and attribute points. New people appear in the towns as you get deeper, and a message tells you when somebody new needs help.
 
-See the [updated v1.0 test coverage and checksums](docs/verification/Redone-v1.0-refresh.md), the [original v1.0 test record](docs/verification/Redone-v1.0.md), and the [development notes for the earlier modular packages](docs/Building.md).
+Your hero, class, skills, gear and quest results carry over from Part I to Part II.
+
+## Enhanced Audio settings
+
+Edit `AUDIOMOD\AUDIO.INI` beside each game to set Music, Effects and Ambience from 0 to 100. Dungeon music and footsteps are off unless you turn them on. `Enabled=0` brings back the original sound. [Music and sound credits](tools/redone/enhanced_audio/licenses/Audio%20Credits.txt)
+
+## Good to know
+
+- v2.0 was tested with scripts and short sessions in Windows 3.1. Nobody has played it from start to finish yet
+- With everything on, the game is easier than the original, because heroes grow stronger and monsters do not
+- [What was tested in v2.0, and what was not](docs/verification/Redone-v2.0.md)
+- [How to build it](docs/Building.md)
+- The separate v1.3 mods remain on the [v1.3 release page](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3)
+- Older test records: [v1.3](docs/verification/Redone-v1.3.md), [v1.2](docs/verification/Redone-v1.2.md), [v1.1](docs/verification/Redone-v1.1.md), [v1.0](docs/verification/Redone-v1.0.md)

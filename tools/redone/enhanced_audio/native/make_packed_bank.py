@@ -12,7 +12,7 @@ import numpy as np
 RATE = 22050
 MAGIC = b"COTWAUD1"
 EXPECTED_TRACKS = 17
-EXPECTED_EFFECTS = 89
+EXPECTED_EFFECTS = 104
 QUIET_EFFECTS = {"step", "step_outdoor", "drip", "wind", "mine_air", "fortress_air", "castle_air", "outdoor_air"}
 UI_EFFECTS = {"equip", "coin", "error", "pickup", "drop"}
 
@@ -43,7 +43,7 @@ def balance(samples, *, duration, percentile, target, limit):
     return result.round().astype("<i2").tobytes(), before, before + gain
 
 
-def pack(music, effects, manifest, destination):
+def pack(music, effects, manifest, destination, mastered=False):
     tracks = list(manifest["music"])
     cues = [name for name, variants in manifest["sfx"].items() for _ in variants]
     if len(tracks) != EXPECTED_TRACKS or len(cues) != EXPECTED_EFFECTS:
@@ -53,7 +53,7 @@ def pack(music, effects, manifest, destination):
     for number, name in enumerate(tracks, 1):
         filename = f"T{number:02}.WAV"
         source = load_pcm(music / filename)
-        if name in {"title", "hamlet", "crossroads"}:
+        if mastered or name in {"title", "hamlet", "crossroads"}:
             # Retain the approved title and town balance.
             level = active_level(source, 400, 70)
             pcm, before, after = source.astype("<i2").tobytes(), level, level
@@ -66,7 +66,11 @@ def pack(music, effects, manifest, destination):
         filename = f"W{number:02}.WAV"
         source = load_pcm(effects / filename)
         target = -32 if name in QUIET_EFFECTS else -24 if name in UI_EFFECTS else -22
-        pcm, before, after = balance(source, duration=50, percentile=85, target=target, limit=-8)
+        if mastered:
+            before = after = active_level(source, 50, 85)
+            pcm = source.astype("<i2").tobytes()
+        else:
+            pcm, before, after = balance(source, duration=50, percentile=85, target=target, limit=-8)
         entries.append(pcm)
         report[filename] = (name, before, after)
 
@@ -91,8 +95,9 @@ def main():
     for arg in ("music", "effects", "manifest", "destination"):
         parser.add_argument(arg, type=Path)
     parser.add_argument("--level-report", type=Path)
+    parser.add_argument("--mastered", action="store_true", help="the recordings are finished: keep their levels")
     args = parser.parse_args()
-    report = pack(args.music, args.effects, json.loads(args.manifest.read_text()), args.destination)
+    report = pack(args.music, args.effects, json.loads(args.manifest.read_text()), args.destination, args.mastered)
     if args.level_report:
         args.level_report.write_text("file,cue,input_active_dbfs,output_active_dbfs\n" + "".join(
             f"{filename},{name},{before:.2f},{after:.2f}\n"

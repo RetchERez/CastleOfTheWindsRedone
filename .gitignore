@@ -9,3 +9,5 @@ __pycache__/
 *.cwg
 *.CWG
 /tools/redone/enhanced_audio/native/win16-built/
+# Local secrets written by `elevenlabs onboard`
+/.env

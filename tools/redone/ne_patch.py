@@ -71,8 +71,11 @@ def relocate_segment(executable, number, contents, selectors, imports=None, reus
         try:
             start = unused_space(executable, len(image))
         except ValueError:
-            executable = release_space(executable, len(image))
-            start = unused_space(executable, len(image))
+            try:
+                executable = release_space(executable, len(image))
+                start = unused_space(executable, len(image))
+            except ValueError:
+                return relocate_segment(widen(executable), number, contents, selectors, imports, reuse)
     result = bytearray(executable)
     if new_sector > 0xFFFF and reuse:
         result[start:start + len(image)] = image
@@ -83,6 +86,54 @@ def relocate_segment(executable, number, contents, selectors, imports=None, reus
         result.extend(b'\0' * pad)
         result.extend(image)
     struct.pack_into('<HHHH', result, entry, new_sector, new_size & 0xFFFF, flags, new_allocated & 0xFFFF)
+    return bytes(result)
+
+
+def widen(executable, more=1):
+    """Lay the file out again with larger units, so segments can lie anywhere in twice as many bytes.
+
+    With more=0 the units stay as they are: this only drops space no longer used and puts the
+    resources back in one row."""
+    ne = struct.unpack_from('<I', executable, 0x3C)[0]
+    shift = _word(executable, ne + 0x32) + more
+    if shift > 6:
+        raise ValueError('The program file is too large')
+    old = shift - more
+    table = ne + _word(executable, ne + 0x22)
+    entries = [table + 8 * n for n in range(_word(executable, ne + 0x1C)) if _word(executable, table + 8 * n)]
+    resources = resource_entries(executable)
+    names = struct.unpack_from('<I', executable, ne + 0x2C)[0]
+    head = max(ne + _word(executable, ne + 0x04) + _word(executable, ne + 0x06),
+               names + _word(executable, ne + 0x20))
+    first = min([_word(executable, e) << old for e in entries] + [start for _, start, _, _ in resources])
+    if head > first:
+        raise ValueError('Unexpected file layout')
+    result = bytearray(executable[:first])
+
+    def place(start, end, unit):
+        result.extend(bytes(-len(result) % (1 << unit)))
+        at = len(result)
+        result.extend(executable[start:end])
+        return at
+    for entry in entries:
+        sector, size, flags, _ = struct.unpack_from('<HHHH', executable, entry)
+        start = sector << old
+        end = start + (size or 0x10000)
+        if flags & 0x0100:
+            end += 2 + 8 * _word(executable, end)
+        struct.pack_into('<H', result, entry, place(start, end, shift) >> shift)
+    unit = _word(executable, ne + _word(executable, ne + 0x24))
+    placed = {}
+    for entry, start, end, _ in resources:
+        if (start, end) not in placed:
+            placed[start, end] = place(start, end, unit) >> unit
+        if placed[start, end] > 0xFFFF:
+            raise ValueError('The program file is too large')
+        struct.pack_into('<H', result, entry, placed[start, end])
+    result.extend(bytes(-len(result) % (1 << max(unit, shift))))
+    struct.pack_into('<H', result, ne + 0x32, shift)
+    result[ne + 0x37] &= 0xF7                         # the fast-load area described the old layout
+    struct.pack_into('<HH', result, ne + 0x38, 0, 0)
     return bytes(result)
 
 
@@ -190,3 +241,13 @@ def unused_space(executable, size):
     if not holes:
         raise ValueError('No unused space is left for another segment copy')
     return min(holes)[1]
+
+
+def drop_fast_load(executable):
+    """Windows reads the fast-load area in one go, by the layout the linker made. Parts that moved or grew crash
+    the loader (seen on Windows 3.1 with Bows alone), so a changed game must not claim to have one."""
+    result = bytearray(executable)
+    ne = struct.unpack_from('<I', result, 0x3C)[0]
+    result[ne + 0x37] &= 0xF7
+    struct.pack_into('<HH', result, ne + 0x38, 0, 0)
+    return bytes(result)

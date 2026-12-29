@@ -1,0 +1,83 @@
+{
+  "about": [
+    "What each monster can carry, for Monster Drops",
+    "Item codes are category:type and a name for the reader; * means any working type of that category",
+    "0:* is any item the game can make for the floor; ! marks the broken version",
+    "A leading + means the item is only used when More Equipment is installed, a leading ~ when Bows is",
+    "chance is a percentage and each rule is rolled on its own",
+    "keep: false removes the monster's original drop; true keeps it, such as coins",
+    "gear is what Diablo Loot may drop for this monster; an empty list means none"
+  ],
+  "pools": {
+    "goblin": ["6:0! Broken Sword", "7:0! Rusty Armor", "8:0! Broken Shield", "9:0! Broken Helmet", "6:1 Club", "6:2 Dagger", "6:2 Dagger", "12:1 Cloak", "12:1 Cloak", "8:1 Small Wooden Shield", "+6:18 Sickle", "+6:20 Hunting Knife", "+9:9 Padded Cap", "+8:14 Buckler"],
+    "bandit": ["6:7 Short Sword", "6:7 Short Sword", "10:1 Bracers", "11:1 Gauntlets", "9:1 Leather Helmet", "8:2 Medium Wooden Shield", "6:2 Dagger", "+6:23 Sabre", "+8:14 Buckler",
+               "~3:21 Short Bow", "~3:24 Bundle of Arrows", "~3:24 Bundle of Arrows"],
+    "archer": ["6:2 Dagger", "11:1 Gauntlets", "~3:21 Short Bow", "~3:21 Short Bow", "~3:22 Long Bow",
+               "~3:24 Bundle of Arrows", "~3:24 Bundle of Arrows", "~3:24 Bundle of Arrows", "~3:24 Bundle of Arrows"],
+    "treasure": ["5:* Amulet", "13:* Ring", "1:* Potion", "1:* Potion"],
+    "jewellery": ["5:* Amulet", "13:* Ring"],
+    "belt": ["1:* Potion", "1:* Potion", "2:* Scroll", "2:* Scroll", "3:* Wand"],
+    "magic": ["1:* Potion", "2:* Scroll", "2:* Scroll", "3:* Wand", "4:* Staff"],
+    "brute": ["6:1 Club", "6:3 Hammer", "6:8 Mace", "6:11 War Hammer", "+6:21 Spiked Club", "+6:32 Maul"],
+    "warrior": ["6:8 Mace", "6:10 Axe", "6:12 Long Sword", "6:14 Broad Sword", "7:3 Ring Mail", "7:4 Scale Mail", "7:5 Chain Mail", "8:5 Medium Iron Shield", "9:2 Iron Helmet", "+6:27 War Pick", "+7:13 Brigandine"],
+    "berserker": ["6:10 Axe", "6:11 War Hammer", "6:13 Battle Axe", "6:15 Morning Star", "6:17 Two Handed Sword", "+6:26 Bearded Axe", "+6:33 Great Axe"],
+    "beastman": ["6:1 Club", "6:4 Hand Axe", "6:6 Spear", "6:8 Mace", "6:9 Flail", "6:10 Axe", "+6:21 Spiked Club", "+6:28 Long Spear"],
+    "orc": ["6:4 Hand Axe", "6:6 Spear", "6:7 Short Sword", "7:1 Leather Armor", "8:2 Medium Wooden Shield", "9:1 Leather Helmet", "+6:25 Falchion", "+7:12 Hide Armor"],
+    "undead": ["6:0! Broken Sword", "7:0! Rusty Armor", "8:0! Broken Shield", "6:7 Short Sword", "6:6 Spear", "8:1 Small Wooden Shield", "+6:24 Trident"],
+    "draugr": ["6:7 Short Sword", "6:12 Long Sword", "6:10 Axe", "7:3 Ring Mail", "8:3 Small Iron Shield", "9:2 Iron Helmet", "+6:26 Bearded Axe"],
+    "dwarf": ["6:3 Hammer", "6:10 Axe", "6:11 War Hammer", "7:4 Scale Mail", "9:2 Iron Helmet", "8:3 Small Iron Shield", "+6:19 Pickaxe", "+6:27 War Pick"],
+    "suit": ["7:5 Chain Mail", "7:6 Splint Mail", "7:7 Plate Mail", "9:2 Iron Helmet", "11:1 Gauntlets", "+7:14 Lamellar"],
+    "anything": ["0:* Any item"],
+    "goblin gear": ["6:1 Club", "6:2 Dagger", "6:4 Hand Axe", "7:1 Leather Armor", "+6:18 Sickle", "+6:20 Hunting Knife", "+7:11 Padded Armor"],
+    "bandit gear": ["6:2 Dagger", "6:7 Short Sword", "6:7 Short Sword", "7:1 Leather Armor", "7:2 Studded Leather", "+6:23 Sabre"],
+    "orc gear": ["6:4 Hand Axe", "6:6 Spear", "6:7 Short Sword", "7:1 Leather Armor", "7:3 Ring Mail", "+6:25 Falchion", "+7:12 Hide Armor"],
+    "warrior gear": ["6:8 Mace", "6:10 Axe", "6:12 Long Sword", "6:14 Broad Sword", "7:4 Scale Mail", "7:5 Chain Mail", "7:6 Splint Mail", "+6:27 War Pick", "+7:13 Brigandine"],
+    "undead gear": ["6:6 Spear", "6:7 Short Sword", "6:12 Long Sword", "7:3 Ring Mail", "+6:24 Trident"],
+    "dwarf gear": ["6:3 Hammer", "6:10 Axe", "6:11 War Hammer", "7:4 Scale Mail", "7:5 Chain Mail", "+6:19 Pickaxe", "+6:27 War Pick"],
+    "suit gear": ["7:5 Chain Mail", "7:6 Splint Mail", "7:7 Plate Mail", "+7:14 Lamellar"]
+  },
+  "profiles": {
+    "goblin": {"keep": true, "rules": [[25, "goblin"]], "gear": "goblin gear"},
+    "bandit": {"keep": true, "rules": [[30, "bandit"], [5, "treasure"]], "gear": "bandit gear"},
+    "goblin archer": {"keep": true, "rules": [[35, "archer"], [15, "goblin"]], "gear": "goblin gear"},
+    "orc archer": {"keep": true, "rules": [[35, "archer"], [15, "orc"]], "gear": "orc gear"},
+    "undead archer": {"keep": true, "rules": [[35, "archer"], [15, "undead"]], "gear": "undead gear"},
+    "orc": {"keep": true, "rules": [[25, "orc"]], "gear": "orc gear"},
+    "ogre": {"keep": true, "rules": [[4, "brute"]], "gear": "brute"},
+    "evil warrior": {"keep": true, "rules": [[100, "anything"], [15, "warrior"]], "gear": "warrior gear"},
+    "berserker": {"keep": true, "rules": [[100, "anything"], [15, "berserker"]], "gear": "berserker"},
+    "beastman": {"keep": true, "rules": [[20, "beastman"]], "gear": "beastman"},
+    "rat-man": {"keep": true, "rules": [[20, "jewellery"]], "gear": null},
+    "vampire": {"keep": false, "rules": [[100, "jewellery"]], "gear": null},
+    "thief": {"keep": true, "rules": [[100, "belt"]], "gear": null},
+    "spirit": {"keep": false, "rules": [], "gear": null},
+    "shaman": {"keep": true, "rules": [[30, "magic"]], "gear": null},
+    "sorcerer": {"keep": true, "rules": [[100, "magic"]], "gear": null},
+    "undead": {"keep": true, "rules": [[25, "undead"]], "gear": "undead gear"},
+    "draugr": {"keep": true, "rules": [[30, "draugr"]], "gear": "undead gear"},
+    "dwarf": {"keep": true, "rules": [[30, "dwarf"]], "gear": "dwarf gear"},
+    "suit": {"keep": true, "rules": [[25, "suit"]], "gear": "suit gear"}
+  },
+  "monsters": {
+    "1": {
+      "Smirking Sneak Thief": [0, "thief"], "Bandit": [1, "bandit"], "Evil Warrior": [2, "evil warrior"],
+      "Berserker": [3, "berserker"], "Hobgoblin": [8, "goblin"], "Goblin Fighter": [10, "goblin"],
+      "Rat-Man": [11, "rat-man"], "Wolf-Man": [12, "beastman"], "Bear-Man": [13, "beastman"],
+      "Huge Ogre": [16, "ogre"], "Eerie Ghost": [44, "spirit"], "Pale Wraith": [47, "spirit"]
+    },
+    "2": {
+      "Smirking Sneak Thief": [1, "thief"], "Bandit": [2, "bandit"], "Evil Warrior": [3, "evil warrior"],
+      "Berserker": [4, "berserker"], "Hobgoblin": [10, "goblin"], "Goblin Fighter": [12, "goblin"],
+      "Rat-Man": [13, "rat-man"], "Wolf-Man": [14, "beastman"], "Bear-Man": [15, "beastman"],
+      "Huge Ogre": [19, "ogre"], "Eerie Ghost": [74, "spirit"], "Vampire": [76, "vampire"],
+      "Pale Wraith": [80, "spirit"], "Dark Wraith": [81, "spirit"], "Abyss Wraith": [82, "spirit"]
+    }
+  },
+  "more_monsters": {
+    "Goblin Archer": "goblin archer", "Goblin Shaman": "shaman", "Kobold Warrior": "goblin",
+    "Orc Warrior": "orc", "Orc Archer": "orc archer", "Bandit Swordsman": "bandit",
+    "Skeleton Archer": "undead archer", "Skeleton Warrior": "undead", "Black Dwarf": "dwarf",
+    "Draugr": "draugr", "Barrow Draugr": "draugr", "Fallen Knight": "evil warrior",
+    "Dark Sorcerer": "sorcerer", "Animated Suit Of Armor": "suit"
+  }
+}
