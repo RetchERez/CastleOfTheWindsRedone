@@ -17,8 +17,9 @@ import time
 from apply_diabloloot import apply_delta, collect_game_files, digest
 from assembler import Library
 from compose import OPTIONS, THEMES, base_name, complete, compose
+from options import KEEP
 
-VERSION = 'v2.0'
+VERSION = 'v2.1'
 SETUP = 'Redone Setup'                          # folder with the original games and the choice
 CHOICE = 'choice.json'
 PARTS = {1: 'Part 1 - A Question of Vengeance', 2: "Part 2 - Lifthransir's Bane"}
@@ -31,12 +32,20 @@ ORIGINALS = {
 
 
 def installed_choice(folder):
-    """What a v2.0 folder has now: (options, theme), or None."""
+    """What a v2.x folder has now: (options, theme), or None."""
     try:
         found = json.loads((Path(folder) / SETUP / CHOICE).read_text(encoding='utf-8'))
         return {o for o in found['options'] if o in OPTIONS}, found['theme'] if found['theme'] in THEMES else 'classic'
     except (OSError, ValueError, KeyError, TypeError):
         return None
+
+
+def lost(folder, options):
+    """Options that go away and may have given a hero in this folder gear, spells or skills."""
+    found = installed_choice(folder)
+    if not found or not any(any((Path(folder) / part).glob('*.CWG')) for part in PARTS.values()):
+        return []
+    return [name for name in KEEP if name in found[0] and name not in options]
 
 
 def older_install(folder):

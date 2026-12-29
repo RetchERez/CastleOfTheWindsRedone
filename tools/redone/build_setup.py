@@ -1,4 +1,4 @@
-"""Build the two downloads of v2.0 from a finished package folder: Windows Setup and the portable ZIP.
+"""Build the two downloads of v2.1 from a finished package folder: Windows Setup and the portable ZIP.
 
     python build_setup.py <package> <output>       needs 64-bit Windows and PyInstaller for Setup"""
 
@@ -17,7 +17,7 @@ from redone_install import VERSION
 
 HERE = Path(__file__).resolve().parent
 NAME = f'castle-of-the-winds-redone-{VERSION}'
-STAMP = (2026, 12, 28, 0, 0, 0)
+STAMP = (2026, 12, 29, 0, 0, 0)
 DATA = {'monster_drops.json': HERE / 'monster_drops.json', 'roster.json': HERE / 'more_monsters/roster.json'}      # read by Monster Drops
 TESTS = ('PIL', 'numpy', 'capstone', 'unicorn', 'unittest', 'pytest')
 

@@ -1,8 +1,8 @@
 # Build Castle of the Winds Redone
 
-## Build v2.0
+## Build v2.1
 
-v2.0 has one Setup for every mix of options. It holds 192 prepared games (the older mods, themes and Enhanced Audio) as differences from the originals, and adds the new mods on the player's PC without NASM.
+v2.1 has one Setup for every mix of options. It holds 192 prepared games (the older mods, themes and Enhanced Audio) as differences from the originals, and adds the new mods on the player's PC without NASM.
 
 You need Python 3.10 or later, Capstone, Pillow, NASM, the original `castl11a.zip`, the v1.3 release ZIP files, and a build of the Enhanced Audio DLLs. Setup itself is built on 64-bit Windows with PyInstaller.
 

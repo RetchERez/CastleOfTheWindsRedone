@@ -1,4 +1,4 @@
-"""Setup v2.0: new install, another choice, audio off, and an older install. Needs private-inputs and a package:
+"""Setup v2.1: new install, another choice, audio off, and an older install. Needs private-inputs and a package:
     COTW_PACKAGE=dist/v14/package python -m unittest tools/redone/test_redone_install.py"""
 
 import os
@@ -71,6 +71,23 @@ class Install(unittest.TestCase):
     def test_needs_are_added(self):
         self.install({'side-quests'})
         self.assertEqual(setup.installed_choice(self.target)[0], {'side-quests', 'classes', 'bows'})
+
+    def test_what_a_hero_loses(self):
+        """The warning comes only with a save in the folder, and only for things a hero can own."""
+        self.assertEqual(setup.lost(self.target, set()), [])
+        self.install({'bows', 'wasd', 'more-spells'})
+        self.assertEqual(setup.lost(self.target, set()), [])
+        (self.target / TWO / 'HERO.CWG').write_bytes(b'a save')
+        self.assertEqual(setup.lost(self.target, {'bows'}), ['more-spells'])
+        self.assertEqual(setup.lost(self.target, {'bows', 'more-spells', 'darkness'}), [])
+
+    def test_missing_texts(self):
+        """A save can name a text of an option that is gone; every mix answers with "Unknown" (v2.0 crashed)."""
+        for option in OPTIONS:
+            shutil.rmtree(self.target, ignore_errors=True)
+            self.install({option})
+            for game in self.games():
+                self.assertEqual(game.count(b'\xc7\x45\x00Un\xc7\x45\x02kn\xc7\x45\x04ow\xc7\x45\x06n\0'), 1, option)
 
     def test_older_install(self):
         for n, folder in setup.PARTS.items():

@@ -1,4 +1,4 @@
-"""Setup for Castle of the Winds: Redone v2.0: a checkbox and a picture for every option."""
+"""Setup for Castle of the Winds: Redone v2.1: a checkbox and a picture for every option."""
 
 import argparse
 import json
@@ -13,7 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 from zipfile import BadZipFile
 
 from compose import NEEDS, OPTIONS, THEMES, complete
-from options import GROUPS, KEEP, OFF, TEXTS, THEME_TEXTS
+from options import GROUPS, OFF, TEXTS, THEME_TEXTS
 import redone_install as core
 
 PACKAGE = Path(__file__).resolve().with_name('redone-package')
@@ -271,11 +271,7 @@ class Window:
     # installing
     def lost(self, target, options):
         """Options with things in them that a hero in this folder may already have."""
-        found = core.installed_choice(target)
-        if not found:
-            return []
-        saves = [p for f in core.PARTS.values() for p in (target / f).glob('*.CWG')]
-        return [TEXTS[name][0] for name in KEEP if name in found[0] and name not in options] if saves else []
+        return [TEXTS[name][0] for name in core.lost(target, options)]
 
     def begin(self):
         if self.busy:
@@ -284,7 +280,7 @@ class Window:
         if lost := self.lost(target, options):
             if not messagebox.askokcancel(
                     'Saves in this folder', f'You have saves in this folder and are leaving out {", ".join(lost)}.\n\n'
-                    'A hero who already has gear, spells or skills from these options may not work without them. '
+                    'A hero who already has gear, spells or skills from these options loses them, or sees them as "Unknown". '
                     'Keep them for that hero, or make a second install for a new one.\n\nContinue anyway?',
                     icon='warning', default='cancel', parent=self.root):
                 return

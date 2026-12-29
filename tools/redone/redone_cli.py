@@ -1,4 +1,4 @@
-"""Install Castle of the Winds: Redone v2.0 without the Windows Setup. Needs Python 3 only.
+"""Install Castle of the Winds: Redone v2.1 without the Windows Setup. Needs Python 3 only.
 
     python apply_redone.py castl11a.zip Redone                         the recommended choice
     python apply_redone.py castl11a.zip Redone --add darkness --theme dark
@@ -20,7 +20,7 @@ import redone_install as core
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      epilog='options:\n' + '\n'.join(f'  {o:18} {TEXTS[o][1]}' for o in OPTIONS))
-    parser.add_argument('source', type=Path, help='castl11a.zip, the original game folder, or an installed Redone v2.0')
+    parser.add_argument('source', type=Path, help='castl11a.zip, the original game folder, or an installed Redone v2')
     parser.add_argument('folder', type=Path, help='a new folder, or an installed Redone')
     for name in ('only', 'add', 'leave-out'):
         parser.add_argument('--' + name, nargs='+', choices=OPTIONS, metavar='OPTION')
@@ -31,6 +31,8 @@ def main():
     options |= set(args.add or ())
     out = set(args.leave_out or ())
     options = {o for o in options if not complete({o}) & out}
+    if lost := core.lost(args.folder, complete(options)):
+        print(f'Note: a hero with things from {", ".join(lost)} loses them, or sees them as "Unknown"')
     try:
         core.install(args.source, args.folder, options, args.theme or (before[1] if before else 'classic'), HERE / 'package', print)
     except (OSError, ValueError, RuntimeError, BadZipFile) as error:

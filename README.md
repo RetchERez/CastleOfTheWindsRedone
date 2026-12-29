@@ -2,7 +2,7 @@
 
 Fourteen options for both adventures of the original Win16 *Castle of the Winds* v1.1A, by **RetchERezzed**. One Setup installs any mix of them, with a picture and a short text for each.
 
-[Download Redone v2.0](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.0)
+[Download Redone v2.1](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.1)
 
 ![New walls, textures and icons](screenshots/v2.0/graphics-overhaul.png)
 
@@ -59,7 +59,7 @@ These are 16-bit games, so 64-bit Windows cannot start them by itself. Setup ins
 
 Run Setup again and choose the installed folder. Saves and audio settings stay.
 
-If a hero already has gear, spells or skills from an option, do not remove that option. Setup warns you when the folder has saves.
+A hero who already has gear, spells or skills from an option loses them when you turn that option off, or sees them as "Unknown". The game still runs and saves, and Setup warns you first. Copy your saves before you try it.
 
 ### Update from v1.x All-in-One
 
@@ -115,9 +115,9 @@ Edit `AUDIOMOD\AUDIO.INI` beside each game to set Music, Effects and Ambience fr
 
 ## Good to know
 
-- v2.0 was tested with scripts and short sessions in Windows 3.1. Nobody has played it from start to finish yet
+- v2.x was tested with scripts and short sessions in Windows 3.1. Nobody has played it from start to finish yet
 - With everything on, the game is easier than the original, because heroes grow stronger and monsters do not
-- [What was tested in v2.0, and what was not](docs/verification/Redone-v2.0.md)
+- What was tested, and what was not: [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
 - [How to build it](docs/Building.md)
 - The separate v1.3 mods remain on the [v1.3 release page](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3)
 - Older test records: [v1.3](docs/verification/Redone-v1.3.md), [v1.2](docs/verification/Redone-v1.2.md), [v1.1](docs/verification/Redone-v1.1.md), [v1.0](docs/verification/Redone-v1.0.md)

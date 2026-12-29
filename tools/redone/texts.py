@@ -54,3 +54,29 @@ def add_texts(executable, first, texts):
         raise ValueError('The text segment is full')
     body[site:site + 3] = b'\xe9' + struct.pack('<H', (start - known) & 0xFFFF)
     return relocate_segment(bytes(executable), segment, bytes(body) + bytes(code) + table + words, {}, reuse=True)
+
+
+
+def guard_texts(executable, count):
+    """Call this after all mods. A text number the game does not have reads as "Unknown"; count is the size of its table.
+
+    A save can still hold numbers of a mod after its option was removed. The lookup would read past
+    the table and copy whatever is there, sometimes over the stack (seen with a spell of More Spells)."""
+    image = Image(executable)
+    segment, = [n for n in image.code_segments() if image.body(n).count(LOOKUP) == 1]
+    body = bytearray(image.body(segment))
+    site, start = body.index(LOOKUP) + 6, len(body)                  # mov bx,di / shl bx,1: numbers from 300 up
+    done = body.index(bytes.fromhex('8bc65e5f4d4d8be51f5d4dca0400'), site)
+    code = bytearray(b'\x81\xff' + struct.pack('<H', count) + b'\x73\x07')               # cmp di,count / jae missing
+    code += bytes.fromhex('8bdfd1e3')
+    code += b'\xe9' + struct.pack('<H', (site + 4 - (start + len(code) + 3)) & 0xFFFF)
+    code += bytes.fromhex('8b7e06')                                                      # missing: mov di,[bp+6]
+    text = b'Unknown\0'
+    for n in range(0, len(text), 2):
+        code += b'\xc7\x45' + bytes((n,)) + text[n:n + 2]                                # mov word [di+n],text
+    code += b'\xbe' + struct.pack('<H', len(text))                                       # mov si,length with the 0
+    code += b'\xe9' + struct.pack('<H', (done - (start + len(code) + 3)) & 0xFFFF)
+    if len(code) % 2:
+        code += b'\x90'
+    body[site:site + 4] = b'\xe9' + struct.pack('<H', (start - site - 3) & 0xFFFF) + b'\x90'
+    return relocate_segment(bytes(executable), segment, bytes(body) + bytes(code), {}, reuse=True)
