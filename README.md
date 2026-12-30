@@ -2,9 +2,9 @@
 
 Fourteen options for both adventures of the original Win16 *Castle of the Winds* v1.1A, by **RetchERezzed**. One Setup installs any mix of them, with a picture and a short text for each.
 
-[Download Redone v2.2](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.2)
+[Download Redone v2.3](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.3)
 
-![The original and the new pictures](screenshots/v2.2/before-and-after.png)
+![The original and the new pictures](screenshots/v2.3/before-and-after.png)
 
 ## Options
 
@@ -44,7 +44,7 @@ Everything except Darkness is on unless you change it.
 | **Enhanced Audio** | A full score with boss themes, sound effects and ambience, each with its own volume |
 | **WASD Controls** | Walk with W, A, S and D. The arrow keys and number pad still work |
 
-There are three window themes: Classic, Warm Stone and Dark Slate. More pictures: [scenes from the games](screenshots/v2.2), [every option and theme](screenshots/v2.0)
+There are three window themes: Classic, Warm Stone and Dark Slate. More pictures: [screenshots](screenshots/v2.3)
 
 ## Install
 
@@ -97,13 +97,13 @@ python apply_redone.py Redone Redone --leave-out wasd
 | Rogue | 64 | 38 | 62 | 66 | Quick Feet |
 | Ranger | 60 | 40 | 60 | 70 | Marksman |
 | Mage | 36 | 72 | 56 | 66 | Deep Mind |
-| Priest | 50 | 66 | 64 | 50 | Healing Hands |
+| Priest | 50 | 66 | 64 | 50 | Healer |
 
 Every class has its own picture for a man and a woman. The Warrior keeps the original ones, and a custom icon still works.
 
 An Adventurer starts at 45 in everything with 50 points to hand out and 3 skill points.
 
-Every new level gives one skill point and two attribute points. No gear, spell or skill is locked to a class. The last two skills of each column need points in that column first.
+Every new level gives one skill point and two attribute points. No gear, spell or skill is locked to a class. Every skill has three steps, and you can put a point into any of them at any time.
 
 Side quests also pay in skill and attribute points. New people appear in the towns as you get deeper, and a message tells you when somebody new needs help.
 
@@ -117,7 +117,7 @@ Edit `AUDIOMOD\AUDIO.INI` beside each game to set Music, Effects and Ambience fr
 
 - v2.x was tested with scripts and short sessions in Windows 3.1. Nobody has played it from start to finish yet
 - With everything on, the game is easier than the original, because heroes grow stronger and monsters do not
-- What was tested, and what was not: [v2.2](docs/verification/Redone-v2.2.md), [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
+- What was tested, and what was not: [v2.3](docs/verification/Redone-v2.3.md), [v2.2](docs/verification/Redone-v2.2.md), [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
 - [How to build it](docs/Building.md)
 - The separate v1.3 mods remain on the [v1.3 release page](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3)
 - Older test records: [v1.3](docs/verification/Redone-v1.3.md), [v1.2](docs/verification/Redone-v1.2.md), [v1.1](docs/verification/Redone-v1.1.md), [v1.0](docs/verification/Redone-v1.0.md)

@@ -138,15 +138,21 @@ def two_arrows():
     return grid
 
 
-def drop():
+def mana_potion():
     grid, put, shape, line, ball, outline = painter()
-    shape([(16, 2), (24.5, 17), (7.5, 17)], 'b')
-    ball(16, 19.5, 9, 9, 'b')
-    ball(16, 20.5, 6.5, 6.5, 'B')
-    ball(17, 18, 6.3, 7, 'b')
-    line(11, 17, 10, 21, 'c', 2)
-    put(12, 15, 'w'); put(12, 16, 'w'); put(11, 17, 'w')
+    ball(16, 20, 9.5, 9, 'w')                       # a round flask, more than half full
+    shape([(13, 6), (19, 6), (19, 13), (13, 13)], 'w')
+    for y in range(18, 32):
+        for x in range(32):
+            if ((x + .5 - 16) / 7.6) ** 2 + ((y + .5 - 20) / 7.1) ** 2 <= 1:
+                put(x, y, 'b')
+    shape([(11, 4), (21, 4), (21, 7), (11, 7)], 'w')  # its lip and the cork
+    shape([(13, 1), (19, 1), (19, 4), (13, 4)], 'y')
     outline()
+    line(11, 7, 20, 7, 'k')
+    line(13, 4, 18, 4, 'k')
+    for x, y in ((11, 20), (11, 21), (12, 22), (12, 23), (17, 21), (18, 21), (17, 22), (18, 22), (14, 15), (18, 14), (18, 15), (19, 14), (19, 15)):
+        put(x, y, 'k' if y < 17 and x > 17 else 'w')
     return grid
 
 
@@ -181,7 +187,7 @@ def healing_hand():
 
 
 HEART, SWORDS, EYE, DAGGER, QUICK, TWO, DROP, CANDLE, HAND = (
-    make() for make in (heart, crossed_swords, eye, dagger, quick_arrow, two_arrows, drop, candle, healing_hand))
+    make() for make in (heart, crossed_swords, eye, dagger, quick_arrow, two_arrows, mana_potion, candle, healing_hand))
 # a drawing from above, or the number of one of the game's own pictures; five for each class
 PICTURES = (77, HEART, 79, 179, SWORDS,
             118, EYE, 92, DAGGER, 87,

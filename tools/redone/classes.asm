@@ -7,7 +7,7 @@ MAGIC     equ 0x5243
 CLASS     equ STATE + 2             ; 0 Adventurer, 1 Warrior, 2 Rogue, 3 Ranger, 4 Mage, 5 Priest
 POINTS    equ STATE + 3
 PAID      equ STATE + 4             ; highest level that gave a skill point; 0 = not set up yet
-GRACE     equ STATE + 5             ; level on which Divine Grace was last used
+GRACE     equ STATE + 5             ; level on which Divine Grace was last used; bit 7: every skill has three steps (v2.3)
 SKILLS    equ STATE + 6             ; 25 ranks
 ATTR      equ STATE + 0x1f          ; attribute points
 SOUND     equ STATE + 0x88          ; read by Enhanced Audio
@@ -193,13 +193,20 @@ e_level:                            ; the hero gains a level
     mov dx, ax
     add [HP], dx
     add [HP + 2], dx
+    mov ax, [LEVEL]                 ; Deep Mind: at every third level
+    mov dl, 3
+    div dl
+    mov dl, ah
     have DEEP_MIND
-    call every_second
+    or dl, dl
+    jz .third
+    sub ax, ax
+.third:
     mov dx, ax
     mov al, MAGE
     call is_class
     jne .wise
-    add dx, 3
+    add dx, 5
 .wise:
     add [MANA], dx
     add [MANA + 2], dx
@@ -222,8 +229,15 @@ e_cost:                             ; ax = mana for a spell -> ax
     cmp dx, [MANA]
     jg .pay                         ; luck does not help without the mana, or trying again would cost nothing
     push cx
+    mov cx, dx
+    have THRIFT                     ; Mana Saver
+    imul dx, ax, 6
+    mov ax, cx
+    call portion
+    sub cx, ax
+    mov dx, cx
     have ARCANE_MASTERY
-    imul cx, ax, 15
+    imul cx, ax, 5
     mov al, MAGE
     call is_class
     jne .other
@@ -243,22 +257,7 @@ e_cost:                             ; ax = mana for a spell -> ax
     pop dx
     retf
 
-e_thrift:                           ; si = spell record, its cost was just worked out
-    cmp byte [si + 4], 0xfe
-    jae .out
-    push ax
-    have THRIFT
-    jz .keep
-    mov ah, [si + 4]                ; never less than half
-    inc ah
-    shr ah, 1
-    sub [si + 4], al
-    cmp [si + 4], ah
-    jge .keep
-    mov [si + 4], ah
-.keep:
-    pop ax
-.out:
+e_thrift:                           ; si = spell record, its cost was just worked out: Mana Saver counts when a spell is cast
     retf
 
 e_power:                            ; in the frame of the game's attack spell: damage [bp-0xa], splash [bp-0x10], di = its name
@@ -266,8 +265,12 @@ e_power:                            ; in the frame of the game's attack spell: d
     cmp di, TEXT_ARROW
     je .arrow
     have SPELL_POWER
-    jz .done
-    mov bx, ax
+    imul bx, ax, 15
+    mov al, MAGE
+    call is_class
+    jne .spell
+    add bx, 30
+.spell:
     mov ax, [bp - 0x0a]
     call .more
     add [bp - 0x0a], ax
@@ -277,13 +280,15 @@ e_power:                            ; in the frame of the game's attack spell: d
     jmp short .done
 .more:
     mov dx, bx
-    imul dx, dx, 20
     call portion
     ret
 .arrow:
     have MARKSMAN
-    shl ax, 1
     add [bp - 0x0a], ax
+    mov al, RANGER
+    call is_class
+    jne .done
+    add word [bp - 0x0a], 2
 .done:
     popa
     retf
@@ -310,7 +315,7 @@ e_blow:                             ; di = damage of a blow -> di
 .seen:
     have HEAVY_BLOW
     jz .done
-    imul ax, ax, 6
+    imul ax, ax, 7
     call chance
     jnc .done
     shl di, 1
@@ -325,7 +330,7 @@ e_turn:                             ; si = the monster, [bp+0xc] = damage it is 
     pusha
     have TURN_UNDEAD
     jz .done
-    imul dx, ax, 25
+    imul dx, ax, 20
     push dx
     push si
     push word 0x20
@@ -343,7 +348,7 @@ farcall group_call, GROUP
 e_second:                           ; ax = 1 when the hero strikes again
     have SECOND_STRIKE
     jz .no
-    mov ax, 10
+    imul ax, ax, 6
     call chance
     mov ax, 0
     jnc .no
@@ -369,12 +374,14 @@ e_hurt:                             ; [bp+8] = damage to the hero
     jg .done
     have DIVINE_GRACE
     jz .done
+    imul dx, ax, 20
     mov al, [LEVEL]
+    or al, 0x80
     cmp al, [GRACE]
     je .done
     mov [GRACE], al
     mov ax, [HP + 2]
-    sar ax, 2
+    call portion
     inc ax
     mov [HP], ax
     say TEXT_GRACE
@@ -385,7 +392,7 @@ e_hurt:                             ; [bp+8] = damage to the hero
 e_evade:                            ; ax = 1 when a blow at the hero goes wide
     push dx
     have EVASION
-    imul dx, ax, 15
+    imul dx, ax, 5
     mov al, ROGUE
     call is_class
     jne .other
@@ -418,7 +425,7 @@ e_heal:                             ; si = hit points to be healed -> si
 e_regen:                            ; di = hit points coming back -> ax = this and what Vigor adds, less di
     push dx
     have VIGOR
-    imul dx, ax, 25
+    imul dx, ax, 40
     mov ax, di
     call portion
     add ax, [HP]
@@ -430,7 +437,7 @@ e_mana:                             ; one point of mana comes back
     inc word [MANA]
     have MEDITATION
     jz .out
-    imul ax, ax, 50
+    imul ax, ax, 30
     call chance
     jnc .out
     mov ax, [MANA + 2]
@@ -445,7 +452,7 @@ e_chance:                           ; ax = percent to find each hidden thing nex
     push dx
     mov dx, ax
     have SHARP_SENSES
-    imul ax, ax, 10
+    imul ax, ax, 15
     cmp byte [AUTO], 0
     mov byte [AUTO], 0
     jne .walking
@@ -479,7 +486,7 @@ e_coins:                            ; ax = percent of coins to find -> ax
 e_carry:                            ; [bp-6] = what the hero can carry (long)
     have STRONG_BACK
     push dx
-    mov dx, 5000
+    mov dx, 10000
     mul dx
     add [bp - 6], ax
     adc [bp - 4], dx
@@ -489,7 +496,7 @@ e_carry:                            ; [bp-6] = what the hero can carry (long)
 e_time:                             ; the time a shot takes
     pusha
     have QUICK_SHOT
-    imul ax, ax, 10
+    imul ax, ax, 8
     mov dx, 100
     sub dx, ax
     mov ax, [COST]
@@ -501,7 +508,7 @@ e_time:                             ; the time a shot takes
 e_double:                           ; ax = 1 when a second arrow follows
     have DOUBLE_SHOT
     jz .no
-    mov ax, 25
+    imul ax, ax, 10
     call chance
     mov ax, 0
     jnc .no
@@ -513,7 +520,7 @@ e_double:                           ; ax = 1 when a second arrow follows
 e_save:                             ; ax = 1 when the arrow can be used again
     have ARROW_SAVER
     jz .no
-    imul ax, ax, 15
+    imul ax, ax, 20
     call chance
     mov ax, 0
     adc ax, ax
@@ -534,6 +541,35 @@ e_aim:                              ; ax = what the hero adds to hit with bows
     retf
 
 e_loaded:                           ; after loading: a hero from before Classes gets the points they missed
+    test byte [GRACE], 0x80
+    jnz .steps
+    or byte [GRACE], 0x80
+    pusha                           ; before v2.3 two skills of each class had fewer steps: what was mastered stays mastered
+    mov bx, 3
+.tree:
+    cmp byte [bx + SKILLS], 2
+    jb .last
+    mov byte [bx + SKILLS], 3
+.last:
+    cmp byte [bx + SKILLS + 1], 0
+    je .next
+    mov byte [bx + SKILLS + 1], 3
+.next:
+    add bx, 5
+    cmp bx, 25
+    jb .tree
+    sub ah, ah                      ; and three skills give more than they did
+    mov al, [SKILLS + TOUGHNESS]
+    add [HP], ax
+    add [HP + 2], ax
+    mov al, [SKILLS + ARMOR_MASTERY]
+    imul bx, ax, 3
+    add [DEFENSE], bx
+    mov al, [SKILLS + QUICK_FEET]
+    imul bx, ax, 3
+    add [SPEED], bx
+    popa
+.steps:
     cmp byte [PAID], 0
     jne .out
     mov al, [LEVEL]
@@ -570,6 +606,7 @@ e_new:                              ; the hero exists, with a pack; ax = first c
     mov al, 0
 .known:
     mov [CLASS], al
+    mov byte [GRACE], 0x80
     mov byte [PAID], 1
     mov byte [POINTS], 1
     sub ah, ah
@@ -699,9 +736,9 @@ class_lines:  dw l0, l1, l2, l3, l4, l5
 l0: db 'Set your own attributes and start with 3 skill points instead of 1.', 0
 l1: db 'Short sword, armor, shield and Weapon Training. Your blows do 1 more damage.', 0
 l2: db 'Leather armor, cloak and Quick Feet. 15% of the blows at you miss, and you hurt monsters more that have not noticed you.', 0
-l3: db 'Short bow, arrows, leather armor and Marksman. You hit more often with every bow.', 0
-l4: db 'A cloak and Deep Mind. Almost half of your spells cost no mana, and you gain 3 more mana at every level.', 0
-l5: db 'Mace, shield and Healing Hands. Everything that heals you works better.', 0
+l3: db 'Short bow, arrows, leather armor and Marksman. Your arrows hit more often and do 2 more damage.', 0
+l4: db 'A cloak and Deep Mind. You gain more mana, many spells cost none, and attack spells do 30% more damage.', 0
+l5: db 'Mace, shield and the Healer skill. Everything that heals you works better.', 0
 starts:                             ; Strength, Intelligence, Constitution, Dexterity: 230 points in all, for everybody
     db 45, 45, 45, 45               ; and 50 to hand out
     db 64, 40, 66, 60
@@ -1071,9 +1108,7 @@ farcall capacity_raise, CAPACITY
     call describe
     jmp .yes
 .learn:
-    call price                      ; ax = points, dx = ranks still missing
-    or dx, dx
-    jnz .yes
+    call price                      ; ax = points
     or ax, ax
     jz .yes
     cmp [POINTS], al
@@ -1085,7 +1120,7 @@ farcall capacity_raise, CAPACITY
     inc byte [si + SKILLS]
     mov byte [SOUND + 3], 8
     call learned
-    call redraw                     ; one more step may open the ones below
+    call redraw
     call describe
 .yes:
     mov ax, 1
@@ -1126,12 +1161,11 @@ wincall w_clear
     pop si
     ret
 
-; One skill: a line from the one above, its picture (behind a mesh while it is locked), its name, a box for every step.
+; One skill: its picture, its name, a box for every step.
 ; es:bx = the game window's DRAWITEMSTRUCT
 %define DC    word [bp - 2]
 %define LEFT_ word [bp - 4]
 %define TOP_  word [bp - 6]
-%define LOCKED byte [bp - 8]
 %define OLD_PEN word [bp - 10]
 %define OLD_BRUSH word [bp - 12]
 %define PEN_  word [bp - 14]
@@ -1165,9 +1199,6 @@ draw_skill:
     push word 0
 wincall w_post
 .stay:
-    mov bx, si
-    call price_of
-    mov LOCKED, dl                  ; steps missing in its tree
     push DC                         ; pens and brushes the window came with
     push word 7                     ; black pen
     call stock
@@ -1187,23 +1218,6 @@ wincall w_post
     sub bx, bx
     call fill
 
-    mov ax, si                      ; the line from above
-    mov cl, 5
-    div cl
-    or ah, ah
-    jz .no_line
-    mov ax, LEFT_
-    add ax, 17
-    mov dx, TOP_
-    mov cx, 2
-    mov di, 11
-    mov bx, 4                       ; black, or grey while locked
-    cmp LOCKED, 0
-    je .line
-    mov bx, 2
-.line:
-    call fill
-.no_line:
     push DC
     push word [INSTANCE]
     push word 0
@@ -1218,62 +1232,9 @@ wincall w_load
     push dx
     push ax
 wincall w_icon
-    cmp LOCKED, 0
-    je .open
-    push DC                         ; the mesh
-    push word 6
-    call stock
-    push ax
-    call pick
-    sub di, di
-.mesh:
-    mov ax, LEFT_
-    add ax, 2
-    mov dx, TOP_
-    add dx, 13
-    push ax
-    push dx
-    add ax, di
-    call move
-    pop dx
-    pop ax
-    push ax
-    push dx
-    add ax, 32
-    add dx, 32
-    sub dx, di
-    call line
-    pop dx
-    pop ax
-    push ax
-    push dx
-    add dx, di
-    call move
-    pop dx
-    pop ax
-    add ax, 32
-    sub ax, di
-    add dx, 32
-    call line
-    add di, 2
-    cmp di, 32
-    jb .mesh
-    push DC
-    push word 7
-    call stock
-    push ax
-    call pick
-.open:
-    push DC                         ; the name, grey while locked
-    sub ax, ax
-    cmp LOCKED, 0
-    je .ink
-    mov ax, 0x8080
-.ink:
-    mov dx, ax
-    sub dh, dh
-    push dx
-    push ax
+    push DC                         ; the name
+    push word 0
+    push word 0
 wincall w_ink
     mov ax, LEFT_
     add ax, 40
@@ -1513,38 +1474,19 @@ describe:                           ; everything about the hero and the selected
     call put
     call price
     push ax
-    push dx
     mov cx, max_format
     or ax, ax
     jz .price
-    mov cx, need_format
-    or dx, dx
-    jnz .need
     mov cx, price_format
     cmp [POINTS], al
-    jae .need
+    jae .price
     mov cx, none_format
-.need:
-    mov [ARGS], dx
-    mov al, [SELECTED]
-    cbw
-    mov bl, 5
-    div bl
-    cbw
-    mov bx, ax
-    shl bx, 1
-    mov ax, [cs:bx + class_names + 2]
-    mov [ARGS + 2], ax
-    mov [ARGS + 4], cs
 .price:
     mov dx, cx
     mov bx, PRICE
     call print
-    pop dx
     pop ax
     sub cx, cx
-    or dx, dx
-    jnz .enable
     or ax, ax
     jz .enable
     cmp [POINTS], al
@@ -1554,54 +1496,16 @@ describe:                           ; everything about the hero and the selected
     mov bx, LEARN
     jmp enable
 
-price:                              ; the selected skill -> ax = points for the next rank (0 = mastered), dx = ranks missing in its tree
+price:                              ; the selected skill -> ax = points for the next step, 0 = mastered
     push bx
-    push cx
-    push si
     mov bl, [SELECTED]
     sub bh, bh
-    jmp price_at
-price_of:                           ; the same for skill bx; a mastered one is not locked
-    push bx
-    push cx
-    push si
-price_at:
     mov al, [bx + SKILLS]
     cmp al, [cs:bx + ranks]
-    mov ax, 0
-    mov dx, 0
-    jae .out
-    mov ax, bx
-    mov cl, 5
-    div cl                          ; al = tree, ah = place in it
-    mov dl, al
-    mov al, 5                       ; how much has been learned of this tree
-    mul dl
-    push ax
-    sub ax, ax
-    pop si
-    mov dl, bl
-    sub dh, dh
-    sub dx, si                      ; place
-    mov cx, 5
-.count:
-    add al, [si + SKILLS]
-    inc si
-    loop .count
-    mov si, dx
-    mov dl, [cs:si + needs]
-    sub dh, dh
-    sub dx, ax
-    jns .missing
-    sub dx, dx
-.missing:
-    mov ax, 1
-.out:
-    pop si
-    pop cx
+    sbb ax, ax
+    neg ax
     pop bx
     ret
-needs: db 0, 0, 0, 4, 7
 
 learned:                            ; si = skill: what it changes at once
     mov dx, [LEVEL]
@@ -1616,22 +1520,26 @@ learned:                            ; si = skill: what it changes at once
     jne .not_tough
     shr dx, 1
     inc dx
+    inc dx
     add [HP], dx
     add [HP + 2], dx
 .not_tough:
     cmp si, ARMOR_MASTERY
     jne .not_armor
-    add word [DEFENSE], 3
+    add word [DEFENSE], 6
 .not_armor:
     cmp si, QUICK_FEET
     jne .not_quick
-    add word [SPEED], 5
+    add word [SPEED], 8
 .not_quick:
     cmp si, DEEP_MIND
     jne .not_deep
-    shr dx, 1
-    inc dx
-    inc dx
+    mov ax, dx
+    mov dl, 3
+    div dl
+    sub ah, ah
+    inc ax
+    mov dx, ax
     add [MANA], dx
     add [MANA + 2], dx
 .not_deep:
@@ -1651,11 +1559,10 @@ raise_format: db '%u', 0
 attr_format:  db 'Attribute points: %u', 0
 left_format:  db 'Skill points: %u', 0
 max_format:   db 'You have mastered this skill.', 0
-need_format:  db 'First learn %u more in the %s skills.', 0
 price_format: db 'The next step takes 1 skill point.', 0
 none_format:  db 'You get a skill point at every new level.', 0
 
-ranks: db 3, 3, 3, 2, 1,  3, 3, 3, 2, 1,  3, 3, 3, 2, 1,  3, 3, 3, 2, 1,  3, 3, 3, 2, 1
+ranks: times 25 db 3
 %macro skill 3
 %%name: db %1, 0
 %%text: db %2, 0
@@ -1667,30 +1574,30 @@ ranks: db 3, 3, 3, 2, 1,  3, 3, 3, 2, 1,  3, 3, 3, 2, 1,  3, 3, 3, 2, 1,  3, 3, 
 %endmacro
 %assign COUNT 0
 skill 'Weapon Training', 'Each step: blows and arrows hit 5% more often. Steps 1 and 3: blows do 1 more damage.', "The blade begins to follow your eye."
-skill 'Toughness', 'Each step: 1 more hit point, and 1 more for every 2 levels, past and future.', "You have been knocked down before. You get up faster now."
-skill 'Armor Mastery', 'Each step: 3 more armor value, whatever you wear.', "You wear your armor as if you were born in it."
-skill 'Heavy Blow', 'Each step: 6% of your blows do double damage.', "There is a moment to put your whole weight behind the swing."
-skill 'Second Strike', '10% of the time you strike a second time when a blow hits.', "Before the first blow has landed, the next is on its way."
-skill 'Quick Feet', 'Each step: everything you do on foot is 5% faster.', "Your feet know the ground before you do."
-skill 'Sharp Senses', 'Each step: 10% to notice each trap and secret door you pass. Searching works 10% better.', "A loose stone, a draft of cold air; the dungeon gives itself away."
+skill 'Toughness', 'Each step: 2 more hit points, and 1 more for every 2 levels, past and future.', "You have been knocked down before. You get up faster now."
+skill 'Armor Mastery', 'Each step: 6 more armor value, whatever you wear.', "You wear your armor as if you were born in it."
+skill 'Heavy Blow', 'Each step: 7% of your blows do double damage.', "There is a moment to put your whole weight behind the swing."
+skill 'Second Strike', 'Each step: 6% of the time you strike a second time when a blow hits.', "Before the first blow has landed, the next is on its way."
+skill 'Quick Feet', 'Each step: everything you do on foot is 8% faster.', "Your feet know the ground before you do."
+skill 'Sharp Senses', 'Each step: 15% to notice each trap and secret door you pass. Searching works 15% better.', "A loose stone, a draft of cold air; the dungeon gives itself away."
 skill 'Treasure Hunter', 'Each step: you find 20% more coins in the dungeon.', "Gold has a way of finding those who look for it."
 skill 'Backstab', 'Each step: blows do 50% more damage to monsters that have not noticed you.', "What does not see you cannot parry."
-skill 'Evasion', '15% of the blows that would hit you miss.', "You were standing there a moment ago."
-skill 'Marksman', 'Each step: arrows hit 10% more often and do 2 more damage.', "You breathe out, and let go."
-skill 'Arrow Saver', 'Each step: 15% of your arrows can be used again.', "A good arrow serves more than once."
-skill 'Strong Back', 'Each step: you can carry 5 kilograms more.', "The pack is heavy, but the road is long."
-skill 'Quick Shot', 'Each step: shooting takes 10% less time.', "Draw, loose, draw again."
-skill 'Double Shot', '25% of the time a second arrow follows the first.', "The second shaft flies in the shadow of the first."
-skill 'Deep Mind', 'Each step: 2 more mana, and 1 more for every 2 levels, past and future.', "Your thoughts run deep, and the well does not run dry."
-skill 'Thrift', 'Each step: every spell costs 1 mana less, but never less than half.', "A quiet word does as much as a loud one."
-skill 'Spell Power', 'Each step: your attack spells do 20% more damage.', "You no longer ask the fire. You command it."
-skill 'Meditation', 'Each step: your mana comes back 50% faster.', "In the stillness between battles your strength returns."
-skill 'Arcane Mastery', '15% of your spells cost no mana at all.', "The runes answer before you have finished speaking them."
-skill 'Healing Hands', 'Each step: spells and potions heal you 10% better.', "Under your hands flesh remembers how it was."
-skill 'Vigor', 'Each step: your wounds close 25% faster by themselves.', "Your wounds close as you walk."
+skill 'Evasion', 'Each step: 5% of the blows that would hit you miss.', "You were standing there a moment ago."
+skill 'Marksman', 'Each step: arrows hit 10% more often and do 1 more damage.', "You breathe out, and let go."
+skill 'Arrow Saver', 'Each step: 20% of your arrows can be used again.', "A good arrow serves more than once."
+skill 'Strong Back', 'Each step: you can carry 10 kilograms more.', "The pack is heavy, but the road is long."
+skill 'Quick Shot', 'Each step: shooting takes 8% less time.', "Draw, loose, draw again."
+skill 'Double Shot', 'Each step: 10% of the time a second arrow follows the first.', "The second shaft flies in the shadow of the first."
+skill 'Deep Mind', 'Each step: 1 more mana, and 1 more for every 3 levels, past and future.', "Your thoughts run deep, and the well does not run dry."
+skill 'Mana Saver', 'Each step: your spells take 6% less mana.', "A quiet word does as much as a loud one."
+skill 'Spell Power', 'Each step: your attack spells do 15% more damage.', "You no longer ask the fire. You command it."
+skill 'Meditation', 'Each step: your mana comes back 30% faster.', "In the stillness between battles your strength returns."
+skill 'Arcane Mastery', 'Each step: 5% of your spells cost no mana at all.', "The runes answer before you have finished speaking them."
+skill 'Healer', 'Each step: spells and potions heal you 10% better.', "Under your hands flesh remembers how it was."
+skill 'Vigor', 'Each step: your wounds close 40% faster by themselves.', "Your wounds close as you walk."
 skill 'Fortitude', 'Each step: everything that hurts you does 5% less damage.', "You have learned to bear what would break others."
-skill 'Turn Undead', 'Each step: you do 25% more damage to the undead, with anything.', "The dead ought to rest. You remind them of it."
-skill 'Divine Grace', 'Once on every level, a blow that would kill you leaves you alive with some hit points.', "The gods have not finished with you yet."
+skill 'Undead Slayer', 'Each step: you do 20% more damage to the undead, with anything.', "The dead ought to rest. You remind them of it."
+skill 'Divine Grace', 'Once on every level, a deadly blow leaves you alive. Each step: with 20% of your hit points.', "The gods have not finished with you yet."
 skill_names:
 %assign I 1
 %rep 25

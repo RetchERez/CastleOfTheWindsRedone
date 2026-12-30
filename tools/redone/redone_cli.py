@@ -1,4 +1,4 @@
-"""Install Castle of the Winds: Redone v2.2 without the Windows Setup. Needs Python 3 only.
+"""Install Castle of the Winds: Redone v2.3 without the Windows Setup. Needs Python 3 only.
 
     python apply_redone.py castl11a.zip Redone                         the recommended choice
     python apply_redone.py castl11a.zip Redone --add darkness --theme dark

@@ -223,31 +223,6 @@ def stairs_up(old):
     return p.grid
 
 
-def stairs_down():
-    """The same steps as the stairs up (5 across, 4 down, at 45 degrees), going down through an opening in the floor."""
-    p = Canvas()
-    p.box(0, 0, 31, 31, 'w')
-    left, top = 12, 14                                     # the back corner where the stairs begin
-    for y in range(top, 31):
-        for x in range(32):
-            along = x + y - left - top                     # lines at 45 degrees
-            if along < 0:
-                continue                                   # the floor
-            step, part = divmod(along, 9)
-            if part <= 4 and x <= left + 5 * step:         # the front of a step
-                c = 'k' if part in (0, 4) or x == left + 5 * step else 's'
-            elif part >= 4 and y >= top + 4 * step + 4:    # the top of the next one
-                c = 'k' if part == 4 or y == top + 4 * step + 4 else 'w'
-            else:                                          # stones in the wall behind
-                row = (y - top) // 4
-                c = 'k' if (y - top) % 4 == 0 or (x + row % 2 * 3) % 6 == 0 else 'd'
-            p.put(x, y, c)
-    p.box(0, top, 31, top, 'k')
-    p.box(0, 31, 31, 31, 'k')
-    p.rows(19, 3, 'kk      ', 'kkk     ', ' kkk   k', '  kkk kk', '   kkkkk', '    kkkk', '   kkkkk', '  kkkkkk')
-    return p.grid
-
-
 # ---- furniture
 
 def fountain():
@@ -553,7 +528,6 @@ PICTURES = (
     ('1a1e169ad264e666', broken_door),
     ('523f017546b221a2', gate),
     ('194aa44b10c5509f', stairs_up),
-    ('ee424c98c76838d0', stairs_down),
     ('a184768d71825dd8', fountain),
     ('25c5c51c44e09530', altar),
     ('94de9df63b570a13', statue),

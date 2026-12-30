@@ -1,4 +1,4 @@
-"""Setup v2.2: new install, another choice, audio off, and an older install. Needs private-inputs and a package:
+"""Setup v2.3: new install, another choice, audio off, and an older install. Needs private-inputs and a package:
     COTW_PACKAGE=dist/v14/package python -m unittest tools/redone/test_redone_install.py"""
 
 import os

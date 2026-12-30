@@ -262,12 +262,17 @@ def creation(box):
     more = 18
     for c in box.controls:
         if c.identity == 151:
-            c.width = 82
+            c.x, c.width = 32, 84
         elif c.y >= 18:
             c.y += more
     box.height += more
     at = next(i for i, c in enumerate(box.controls) if c.identity == 151) + 1
-    box.controls[at:at] = [Control('COMBOBOX', 0x120, 152, 4, 68, 74, 0x50210003),
+    label = box.controls[at - 2]
+    if 'name' not in label.text:
+        raise ValueError('Unexpected window for a new hero')
+    label.text, label.width = '&Name:', 23
+    box.controls[at:at] = [Control('STATIC', 0xFFFF, 124, label.y, 23, label.height, label.style, '&Class:'),
+                           Control('COMBOBOX', 0x120, 148, 4, 72, 74, 0x50210003),
                            Control('STATIC', 0x121, 8, 19, 212, 17, 0x50000000)]
 
 

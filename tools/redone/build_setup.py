@@ -1,4 +1,4 @@
-"""Build the two downloads of v2.2 from a finished package folder: Windows Setup and the portable ZIP.
+"""Build the two downloads of v2.3 from a finished package folder: Windows Setup and the portable ZIP.
 
     python build_setup.py <package> <output>       needs 64-bit Windows and PyInstaller for Setup"""
 
