@@ -18,7 +18,13 @@ draw_row:
     mov bx, [bp + 6]
     cmp bx, [BRUSHES + 2]
     pop bx
+    je .outside
+    push bx
+    mov bx, [bp + 6]
+    cmp bx, [WHITE]
+    pop bx
     jne .stock
+.outside:
     call outside
     jmp ROW_FILL_RETURN
 .ours:
@@ -42,6 +48,7 @@ draw_row:
     jmp ROW_FILL_SITE + 3
 
 ; Past the map edge: wall beside explored squares, black beside unexplored ones.
+; Outdoors, where the original left white, the grass, road, water or rock at the edge goes on.
 outside:
     pusha
     mov di, [bp + 10]               ; x in world cells
@@ -80,6 +87,41 @@ outside:
     shl cx, 6
     add cx, ax
     imul cx, cx, 3
+    mov ax, [bp + 6]
+    cmp ax, [BRUSHES + 2]
+    je .indoors
+    push bx
+    mov bx, cx
+    mov bl, [bx + MAP]
+    cmp bl, 0x10                    ; a border of two kinds of ground, or something that stands there
+    jae .grass
+    xor bh, bh
+    shl bx, 2
+    mov bl, [cs:bx + TERRAIN]
+    and bx, 0x7f
+    cmp bl, 4
+    jb .grass
+    cmp bl, 9
+    jbe .known
+.grass:
+    mov bx, 5
+.known:
+    shl bx, 1
+    mov ax, [bx + BRUSHES]
+    pop bx
+    push ax
+    push word [bp + 0x10]
+    push ax
+    push si
+    push di
+    push bx
+    call edge_square
+    pop cx
+    test ax, ax
+    jnz near .advance
+    mov ax, cx
+    jmp short .plain
+.indoors:
     push bx
     mov bx, cx
     test byte [bx + MAP + 1], 2
@@ -113,6 +155,10 @@ db 0x9a
     add sp, 8
     popa
     ret
+
+db "Edge 1"
+edge_square:                        ; Time & Weather takes over here to give the square its light
+    jmp strict near draw_rectangle
 
 draw_cell:
     push bx
@@ -177,7 +223,10 @@ draw_rectangle:
     je .material
     inc di
     cmp bx, [BRUSHES + 16]
-    jne .fail
+    je .material
+    inc di
+    cmp bx, [BRUSHES + 18]          ; mountains
+    jne near .fail
 .material:
     mov [bp - 2], di
     mov si, [bp + 8]
@@ -229,6 +278,13 @@ db 0x9a
     mov bx, [bp - 2]
     test bx, bx
     jz .masonry
+    cmp bl, 4
+    jne .outdoors
+    and ax, 3
+    imul bx, ax, 616
+    add bx, slopes
+    jmp short .paint
+.outdoors:
     and ax, 1
     shl bx, 1
     add bx, ax

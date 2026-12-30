@@ -56,8 +56,9 @@ TEXTS = {
         'Boss rooms and other important places have their own light. You can switch it off in the game. Off unless you choose it.'),
     'graphics-overhaul': (
         'Graphics Overhaul', 'New walls, textures, monster art and icons',
-        'Brick walls in the castles and keeps, dark rock in the caves, better grass, water and town buildings, '
-        'and cleaner monster, item and toolbar icons. Places you have not seen yet are black instead of white.'),
+        'Brick walls in the castles and keeps, dark rock in the caves, mountains, better grass, water and town buildings, '
+        'new doors, furniture and traps, and cleaner monster, item and toolbar icons. '
+        'Places you have not seen yet are black instead of white.'),
     'enhanced-audio': (
         'Enhanced Audio', 'Music, sound effects and ambience',
         'Adds a full score with its own music for towns, story scenes and bosses, plus sounds for combat, magic, items and nature. '

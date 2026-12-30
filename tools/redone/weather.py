@@ -20,6 +20,7 @@ from weather_art import (BUILDINGS, COLORS, DAYTIMES, FLAME, HALF, LIT, PALETTE,
 
 MARKER = b'Time & Weather 1\0'
 TEXTS = 0x7600
+EDGE = b'Edge 1'
 PROLOGUE = bytes.fromhex('1e589045558bec1e8ed8')
 MENU_WEATHER = 0xE5
 RT_BITMAP = 0x8002
@@ -222,6 +223,9 @@ def apply_weather(executable, nasm=('nasm',)):
     if body[draw_one + 10:draw_one + 13] != b'\x83\xec\x02':
         raise ValueError('Unexpected drawing code')
     command, COMMAND_CHAIN = hook(commands, last, '5e5f4d')
+    edge, EDGE_CHAIN = None, 0
+    if body.count(EDGE) == 1:                              # Graphics Overhaul draws past the edge of the map
+        edge, EDGE_CHAIN = hook(drawing, body.index(EDGE) + len(EDGE), '')
     windows = modules(executable)
     kernel, user, gdi = (windows[n] for n in (b'KERNEL', b'USER', b'GDI'))
     memory = {'STATE': info['state'], 'PART': part, 'HP': STATS + 0x10}
@@ -229,14 +233,14 @@ def apply_weather(executable, nasm=('nasm',)):
         executable, 'weather', 'CORE', drawing,
         {**memory, 'FLOOR': 0x96, 'MAP': MAP, 'LEFT': LEFT, 'TOP': TOP, 'CLOCK': CLOCK, 'PAINTED': PAINTED,
          'HOUSES': last_house - FIRST_HOUSE + 1, 'FIRST_HOUSE': FIRST_HOUSE, 'LAST_HOUSE': last_house, 'COLORS': COLORS,
-         'HALF': HALF, 'LIT': LIT, 'WINDOW': WINDOW, 'FLAME': FLAME, 'RAIN': RAIN, 'SNOW': SNOW, 'SQUARE_CHAIN': SQUARE_CHAIN,
+         'HALF': HALF, 'LIT': LIT, 'WINDOW': WINDOW, 'FLAME': FLAME, 'RAIN': RAIN, 'SNOW': SNOW, 'SQUARE_CHAIN': SQUARE_CHAIN, 'EDGE_CHAIN': EDGE_CHAIN,
          'SQUARE_RETURN': end + 3, 'DRAW_RETURN': draw + 3, 'DRAW_ONE': draw_one, 'HERO': hero - 10, 'ROW_START': row_start + 3,
          'ROW_RETURN': row_end + 3, 'WINDOW_OF': WINDOW_OF, 'ONSCREEN': onscreen[1], 'MESSAGE': say[1],
          'TEXT_TIME': TEXTS + 2, 'TEXT_SKY': TEXTS + 7},
-        [(draw, '83ec24'), square, (row_start, '83ec12'), None, None], [onscreen[0], say[0]], nasm,
+        [(draw, '83ec24'), square, (row_start, '83ec12'), None, None, edge], [onscreen[0], say[0]], nasm,
         imports=[(kernel, 15), (kernel, 18), (user, 13), (gdi, 52), (user, 66), (user, 68), (gdi, 51), (gdi, 80), (gdi, 360),
                  (gdi, 45), (gdi, 13), (gdi, 441), (gdi, 443), (user, 282), (user, 283), (kernel, 127), (kernel, 129),
-                 (gdi, 74), (gdi, 106), (gdi, 34), (gdi, 440), (user, 335), (gdi, 104)],
+                 (gdi, 74), (gdi, 106), (gdi, 34), (gdi, 440), (user, 335), (gdi, 104), (gdi, 81), (user, 81), (user, 125)],
         includes={'weather.tmp.inc': include})
     executable, _ = install(executable, 'weather', 'COMMAND', commands,
                             {**memory, 'E_UPDATE': words[3], 'PLAYING': PLAYING, 'COMMAND_CHAIN': COMMAND_CHAIN, 'COMMAND_RETURN': last + 3},

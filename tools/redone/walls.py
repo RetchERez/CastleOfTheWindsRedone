@@ -1,6 +1,7 @@
 """Consistent walls: brick in the fortress and castle, rock in the mine, also past the map edge and in the map window."""
 
 import random
+import re
 import struct
 
 import assembler
@@ -54,6 +55,60 @@ def strip(upper, lower):
     struct.pack_into('<I', header, 20, 16384)
     return bytes(header) + b''.join(tiles[n % 2][104 + 16 * row:120 + 16 * row]
                                     for tiles in (lower, upper) for row in range(32) for n in range(16))
+
+
+PEAKS = (((15, 11, 13),), ((9, 2, 9), (22, 19, 8)), ((21, 7, 7), (9, 18, 10)), ((8, 13, 6), (24, 2, 5), (22, 24, 5)))
+
+
+def slope(kind):
+    """32 x 32 pixels of gray mountains: peaks (x, top, height) lit from the left. Nothing touches the border, so all of them join."""
+    r = random.Random(7 + kind)
+    face = [[7] * 32 for _ in range(32)]
+    for cx, top, high in PEAKS[kind]:
+        left = right = ridge = cx
+        for i in range(high):
+            y = top + i
+            for x in range(left, right + 1):
+                if x == left:
+                    face[y][x] = 0 if i % 4 == 3 else 8
+                elif x == right:
+                    face[y][x] = 0
+                elif x > ridge:                          # the side in the shade: strokes that run down the slope
+                    face[y][x] = 0 if (x - ridge + i // 2) % 3 == 0 and i > 1 else 7
+                elif x == ridge or i < 3:
+                    face[y][x] = 8
+                else:
+                    face[y][x] = 8 if (x + i) % 4 == 0 and i < high - 2 else 7
+            left = max(2, left - r.choice((1, 1, 1, 0)))
+            right = min(29, right + r.choice((1, 1, 1, 2)))
+            ridge = min(right, max(left, ridge + r.choice((-1, 0, 0, 1))))
+    return face
+
+
+def picture(body, materials, number):
+    """Pixels of an outdoor picture of Graphics Overhaul: 4, 5 road and 6, 7 grass."""
+    at = struct.unpack_from('<H', body, materials + 2 * number)[0] + 104
+    return [[body[at + 16 * (31 - y) + x // 2] >> (0 if x % 2 else 4) & 15 for x in range(32)] for y in range(32)]
+
+
+def mountain_edges(executable, slopes, grounds):
+    """The squares where mountains meet grass, road and snow get the same textures as their neighbors."""
+    result, found = bytearray(executable), {}
+    for entry, start, _, _ in resource_entries(executable):
+        found.setdefault(struct.unpack_from('<H', executable, entry + 6)[0] & 0x7FFF, []).append(start)
+    road, grass = grounds
+    for number in (*range(39, 55),):
+        starts = [s for s in found.get(number, []) if executable[s:s + 12] == DIB]
+        if len(starts) != 1:
+            raise ValueError(f'Could not identify mountain edge {number}')
+        at, rock = starts[0] + 104, slopes[number % 4]
+        for y in range(32):
+            for x in range(32):
+                shift, place = 0 if x % 2 else 4, at + 16 * (31 - y) + x // 2
+                old = result[place] >> shift & 15
+                new = {7: rock, 3: road, 2: grass}[old][y][x] if old in (7, 3, 2) else old
+                result[place] = result[place] & ~(15 << shift) | new << shift
+    return bytes(result)
 
 
 def bitmaps(executable, first, last):
@@ -113,11 +168,16 @@ def apply_walls(executable, nasm=('nasm',)):
     grid = body.index(bytes.fromhex('f6470102'), outside - 0xB0)
     grid = struct.unpack_from('<H', body, body.rindex(b'\x05', 0, grid - 8) + 1)[0]
 
+    terrain = struct.unpack('<H', re.search(rb'\x2e\x8a\x87(..)\x25\x7f\x00', bytes(body), re.S)[1])[0]
+
     header = bytes(body[first:first + 104])
     face = rock()
     art = b''.join(tile(face, c, r, header) for r in (0, 1) for c in (0, 1))
     art += b''.join(bitmaps(executable, 19, 26))
     art += strip([art[0:616], art[616:1232]], [art[1232:1848], art[1848:2464]])
+    slopes = [slope(seed) for seed in range(4)]
+    art += b''.join(tile(s, 0, 0, header) for s in slopes)
+    executable = mountain_edges(executable, slopes, [picture(bytes(body), materials, n) for n in (4, 6)])
     begin, end = CAVES[part]
     constants = {
         'ORIGIN': len(body), 'DISCOVERED_RUN_RETURN': known, 'OUTSIDE_RUN_RETURN': outside,
@@ -125,12 +185,14 @@ def apply_walls(executable, nasm=('nasm',)):
         'DIAGONAL_SITE': diagonal, 'DIAGONAL_RETURN': diagonal + len(pattern) + 2,
         'SCROLL_ROW': scroll, 'BRUSHES': brushes, 'DEVICE_COLORS': colors, 'LEVEL': 0x96,
         'UNSEEN': unseen, 'WIDTH': width, 'HEIGHT': width - 2, 'MAP': grid,
-        'CAVE_FIRST': begin, 'CAVE_END': end, 'MATERIALS': materials, 'cave': len(body) + 1024, 'diagonals': len(body) + 4096, 'strips': len(body) + 8192,
+        'CAVE_FIRST': begin, 'CAVE_END': end, 'MATERIALS': materials, 'TERRAIN': terrain, 'WHITE': brushes - 0x1C,
+        'cave': len(body) + 1024, 'diagonals': len(body) + 4096, 'strips': len(body) + 8192, 'slopes': len(body) + 16384,
     }
     size = len(assemble(constants, nasm))
     constants['cave'] = len(body) + size
     constants['diagonals'] = constants['cave'] + 4 * 616
     constants['strips'] = constants['diagonals'] + 8 * 512
+    constants['slopes'] = constants['strips'] + 104 + 16384
     code = assemble(constants, nasm)
     if len(code) != size:
         raise ValueError('The wall code changed size between passes')

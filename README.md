@@ -2,9 +2,9 @@
 
 Fourteen options for both adventures of the original Win16 *Castle of the Winds* v1.1A, by **RetchERezzed**. One Setup installs any mix of them, with a picture and a short text for each.
 
-[Download Redone v2.1](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.1)
+[Download Redone v2.2](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.2)
 
-![New walls, textures and icons](screenshots/v2.0/graphics-overhaul.png)
+![The original and the new pictures](screenshots/v2.2/before-and-after.png)
 
 ## Options
 
@@ -40,11 +40,11 @@ Everything except Darkness is on unless you change it.
 
 | Option | What it changes |
 | --- | --- |
-| **Graphics Overhaul** | Brick walls in castles, dark rock in caves, and better outdoor textures, buildings, monsters and icons. Unexplored places are black. The dungeon floors are the original ones |
+| **Graphics Overhaul** | Brick walls in castles, dark rock in caves, mountains outside, new doors, furniture and traps, and better outdoor textures, buildings, monsters and icons. Unexplored places are black. The dungeon floors are the original ones |
 | **Enhanced Audio** | A full score with boss themes, sound effects and ambience, each with its own volume |
 | **WASD Controls** | Walk with W, A, S and D. The arrow keys and number pad still work |
 
-There are three window themes: Classic, Warm Stone and Dark Slate. [Pictures of every option and theme](screenshots/v2.0)
+There are three window themes: Classic, Warm Stone and Dark Slate. More pictures: [scenes from the games](screenshots/v2.2), [every option and theme](screenshots/v2.0)
 
 ## Install
 
@@ -117,7 +117,7 @@ Edit `AUDIOMOD\AUDIO.INI` beside each game to set Music, Effects and Ambience fr
 
 - v2.x was tested with scripts and short sessions in Windows 3.1. Nobody has played it from start to finish yet
 - With everything on, the game is easier than the original, because heroes grow stronger and monsters do not
-- What was tested, and what was not: [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
+- What was tested, and what was not: [v2.2](docs/verification/Redone-v2.2.md), [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
 - [How to build it](docs/Building.md)
 - The separate v1.3 mods remain on the [v1.3 release page](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3)
 - Older test records: [v1.3](docs/verification/Redone-v1.3.md), [v1.2](docs/verification/Redone-v1.2.md), [v1.1](docs/verification/Redone-v1.1.md), [v1.0](docs/verification/Redone-v1.0.md)

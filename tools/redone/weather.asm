@@ -27,6 +27,7 @@ FLIP       equ STATE + 0xae         ; its pictures begin with the upper line
 SCREEN     equ STATE + 0xb0
 ROW        equ HP + 0x20             ; of the hero
 LAST       equ STATE + 0xa6         ; a square of a radius
+EDGE       equ STATE + 0xa9         ; 1 = a square past the edge of the map: no lamps, rain or snow
 BUSY       equ STATE + 0xa8         ; 1 = we repaint, so the hero has to be drawn again
 
 HEAD4 equ 0                         ; in our memory: header, what the colors of the screen are called there, header, bits
@@ -52,11 +53,11 @@ ROOM  equ 0xd00
 %endmacro
 
 %ifdef PIECE_CORE ; ------------------------------------------------ in the drawing segment
-dw h_draw, h_square, h_row, e_update, e_switch
+dw h_draw, h_square, h_row, e_update, e_switch, h_edge
 dw ..@onscreen, ..@say
 dw ..@w_alloc, ..@w_lock, ..@w_ticks, ..@w_device, ..@w_getdc, ..@w_release, ..@w_bitmap, ..@w_caps, ..@w_palette, ..@w_select, ..@w_origin
 dw ..@w_get, ..@w_set, ..@w_use, ..@w_realize, ..@w_read, ..@w_write
-dw ..@w_bits, ..@w_store, ..@w_blit, ..@w_sample, ..@w_waiting, ..@w_visible
+dw ..@w_bits, ..@w_store, ..@w_blit, ..@w_sample, ..@w_waiting, ..@w_visible, ..@w_mode, ..@w_fill, ..@w_again
 
 heading: db "TimeWeather", 0
 entry:   db "On", 0
@@ -88,7 +89,7 @@ h_draw:
     mov ax, [bp + 6]
     neg ax
     push ax
-wincall w_origin
+    call origin
     mov ax, [CANVAS]
     mov [bp + 0x0c], ax
     mov bx, [bp + 0x0e]
@@ -213,6 +214,82 @@ wincall w_visible
 .plain:
     jmp ROW_START
 
+; ---- Graphics Overhaul paints a square past the edge of the map: device, brush, rectangle, x, y -> ax = 1 when it is done
+h_edge:
+%if EDGE_CHAIN
+    call active
+    jnc .plain
+    push bp
+    mov bp, sp
+    push bx
+    push cx
+    push dx
+    push es
+    push word [bp + 0x0c]
+wincall w_mode
+    pop es
+    pop dx
+    pop cx
+    pop bx
+    cmp ax, 1
+    je .ours
+    pop bp                           ; the map window keeps its colors
+.plain:
+    jmp EDGE_CHAIN
+.ours:
+    pusha
+    push es
+    mov ax, [bp + 0x0c]
+    mov [REAL], ax
+    push word [CANVAS]
+    push word [BITMAP]
+    call select
+    mov [BEFORE], ax
+    mov si, [bp + 8]
+    push word [CANVAS]
+    mov ax, [ss:si]
+    neg ax
+    push ax
+    mov ax, [ss:si + 2]
+    neg ax
+    push ax
+    call origin
+    push word [CANVAS]
+    push word [bp + 0x0a]
+    push word [bp + 8]
+    push word [bp + 6]
+    push word [bp + 4]
+    call EDGE_CHAIN
+    or ax, ax
+    jnz .drawn
+    push word [CANVAS]
+    push ss
+    push word [bp + 8]
+    push word [bp + 0x0a]
+wincall w_fill
+.drawn:
+    mov byte [EDGE], 1
+    mov si, [bp + 8]
+    push bp
+    push word [ss:si]
+    push word [ss:si + 2]
+    mov bp, sp
+    sub bp, 7                        ; finish looks for the place in the window at bp + 9 and bp + 7
+    call finish
+    add sp, 4
+    pop bp
+    mov byte [EDGE], 0
+    mov word [REAL], 0
+    pop es
+    popa
+    pop bp
+    mov ax, 1
+    ret 10
+%else
+wincall w_mode
+wincall w_fill
+%endif
+
 ; ---- carry when the light or the sky changes anything here
 active:
     push ax
@@ -246,6 +323,16 @@ select:                              ; arguments: device, object -> the one befo
 wincall w_select
     pop bp
     ret 4
+
+origin:                              ; arguments: device, x, y: where the small picture begins
+    push bp
+    mov bp, sp
+    push word [bp + 8]
+    push word [bp + 6]
+    push word [bp + 4]
+wincall w_origin
+    pop bp
+    ret 6
 
 ; ---- the small picture is drawn: give it its colors and show it
 finish:
@@ -497,6 +584,10 @@ wincall w_set
 
 ; ---- lamps, rain and snow
 extras:
+    cmp byte [EDGE], 0
+    je .inside
+    ret
+.inside:
     mov si, [bp + 0x0f]
     mov ax, si
     sub ax, MAP
@@ -1091,6 +1182,14 @@ farcall onscreen, ONSCREEN
     mov dx, [SCREEN]
     call release
     mov byte [BUSY], 0
+    cmp byte [bp - 2], 0
+    je .ready
+    push word [WINDOW_OF]            ; past the edge of the map, too
+    push word 0
+    push word 0
+    push word 0
+wincall w_again
+.ready:
     mov sp, bp
     pop bp
     ret

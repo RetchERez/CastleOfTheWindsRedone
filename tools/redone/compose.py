@@ -12,6 +12,7 @@ from monster_drops import apply_monster_drops
 from more_spells import apply_more_spells
 from quests import apply_quests
 from rebalanced import apply_rebalanced
+from scenery import apply_scenery
 from sounds import apply_sounds
 from texts import guard_texts
 from treasures import apply_treasures
@@ -83,7 +84,7 @@ def compose(base, options, nasm):
     options = complete(options)
     game = base
     if 'graphics-overhaul' in options:
-        game = apply_walls(game, nasm)[0]
+        game = apply_walls(apply_scenery(game), nasm)[0]
         if 'darkness' in options:
             game = dark_edge(game)
     elif 'darkness' in options:
