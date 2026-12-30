@@ -1,4 +1,4 @@
-"""Setup for Castle of the Winds: Redone v2.3: a checkbox and a picture for every option."""
+"""Setup for Castle of the Winds: Redone v2.4: a checkbox and a picture for every option."""
 
 import argparse
 import json

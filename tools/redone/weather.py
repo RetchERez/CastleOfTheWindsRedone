@@ -13,10 +13,10 @@ from color_resources import _read_resources, repack_resources
 from container_fix import Image
 from dialogs import add_menu_items
 from ne_patch import resource_entries, widen
-from state import add_state, find, install, pattern
+from state import FIXED, add_state, find, install, pattern
 from texts import add_texts
-from weather_art import (BUILDINGS, COLORS, DAYTIMES, FLAME, HALF, LIT, PALETTE, RAIN, SKIES, SNOW, VARIANTS, WINDOW, drops, solid,
-                         table, window, wisp)
+from weather_art import (BUILDINGS, COLORS, DAYTIMES, FLAME, HALF, LIT, PALETTE, RAIN, SNOW, WINDOW, solid, table, window,
+                         wisp)
 
 MARKER = b'Time & Weather 1\0'
 TEXTS = 0x7600
@@ -85,7 +85,7 @@ def encode(rows, colors):
 
 
 def tables():
-    """The palette, the colors of every hour, the drops and flakes: assembler data."""
+    """The palette, the colors of every hour: assembler data."""
     colors = [table(daytime) for daytime in DAYTIMES]
     unique = sorted({color for row in colors for color in row})
     if len(unique) > 230:
@@ -94,11 +94,6 @@ def tables():
     for name, rows in (('tables', colors), ('simple', [solid(daytime) for daytime in DAYTIMES])):
         lines.append(name + ':')
         lines += ['    db %d, %d, %d, 0' % color[::-1] for row in rows for color in row]
-    lines.append('drops: dw ' + ', '.join(f'.{sky}{v}' for sky in SKIES[1:] for v in range(VARIANTS)))
-    for sky in SKIES[1:]:
-        for v in range(VARIANTS):
-            places = [(31 - y) * 32 + x for x, y in drops(sky, v)]
-            lines.append(f'.{sky}{v}: dw ' + ', '.join(map(str, places + [-1])))
     return lines
 
 
@@ -166,6 +161,7 @@ def apply_weather(executable, nasm=('nasm',)):
     _, _, (PLAYING,) = find(image, '80 3e @@ 01 75 ?? b8 a7 03', 'the New Game command', menu)
     commands, last, _ = find(image, '0b f6 74 03 e9 ?? ?? ?? ?? ?? 4d 8b e5 1f 5d 4d ca 02 00', 'the end of a command')
     last += 7
+    ending, quit, _ = find(image, '2b c0 50 9a ?? ?? ?? ?? e9 ?? ?? 90 83 7e 0a 01 75', 'the end of the game')
     say = messages(image)
     for segment, routine in ((drawing, hero - 10), onscreen, say):
         if image.body(segment)[routine:routine + 7] != bytes.fromhex('1e589045558bec'):
@@ -234,17 +230,21 @@ def apply_weather(executable, nasm=('nasm',)):
         {**memory, 'FLOOR': 0x96, 'MAP': MAP, 'LEFT': LEFT, 'TOP': TOP, 'CLOCK': CLOCK, 'PAINTED': PAINTED,
          'HOUSES': last_house - FIRST_HOUSE + 1, 'FIRST_HOUSE': FIRST_HOUSE, 'LAST_HOUSE': last_house, 'COLORS': COLORS,
          'HALF': HALF, 'LIT': LIT, 'WINDOW': WINDOW, 'FLAME': FLAME, 'RAIN': RAIN, 'SNOW': SNOW, 'SQUARE_CHAIN': SQUARE_CHAIN, 'EDGE_CHAIN': EDGE_CHAIN,
+         'PLAYING': PLAYING, 'ROWS': FIXED['ROWS'][part - 1], 'COLUMNS': FIXED['COLUMNS'][part - 1],
          'SQUARE_RETURN': end + 3, 'DRAW_RETURN': draw + 3, 'DRAW_ONE': draw_one, 'HERO': hero - 10, 'ROW_START': row_start + 3,
          'ROW_RETURN': row_end + 3, 'WINDOW_OF': WINDOW_OF, 'ONSCREEN': onscreen[1], 'MESSAGE': say[1],
          'TEXT_TIME': TEXTS + 2, 'TEXT_SKY': TEXTS + 7},
-        [(draw, '83ec24'), square, (row_start, '83ec12'), None, None, edge], [onscreen[0], say[0]], nasm,
+        [(draw, '83ec24'), square, (row_start, '83ec12'), None, None, edge, None], [onscreen[0], say[0]], nasm,
         imports=[(kernel, 15), (kernel, 18), (user, 13), (gdi, 52), (user, 66), (user, 68), (gdi, 51), (gdi, 80), (gdi, 360),
                  (gdi, 45), (gdi, 13), (gdi, 441), (gdi, 443), (user, 282), (user, 283), (kernel, 127), (kernel, 129),
-                 (gdi, 74), (gdi, 106), (gdi, 34), (gdi, 440), (user, 335), (gdi, 104), (gdi, 81), (user, 81), (user, 125)],
+                 (gdi, 74), (gdi, 106), (gdi, 34), (gdi, 440), (gdi, 104), (gdi, 81), (user, 81), (user, 125),
+                 (user, 10), (user, 12), (user, 60), (user, 46), (user, 33), (gdi, 68), (gdi, 69)],
         includes={'weather.tmp.inc': include})
     executable, _ = install(executable, 'weather', 'COMMAND', commands,
                             {**memory, 'E_UPDATE': words[3], 'PLAYING': PLAYING, 'COMMAND_CHAIN': COMMAND_CHAIN, 'COMMAND_RETURN': last + 3},
                             [command], [drawing], nasm)
+    executable, _ = install(executable, 'weather', 'QUIT', ending, {**memory, 'E_QUIT': words[6], 'QUIT_RETURN': quit + 3},
+                            [(quit, '2bc050')], [drawing], nasm)
     body = Image(executable).body(menu)
     executable, _ = install(executable, 'weather', 'MENU', menu,
                             {**memory, 'NEXT_MENU': near(body, pick + 13), 'MENU_WEATHER': MENU_WEATHER, 'PLAYING': PLAYING,

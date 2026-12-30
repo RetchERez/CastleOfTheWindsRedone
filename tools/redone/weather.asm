@@ -13,10 +13,8 @@ BLOCK      equ STATE + 0x90         ; our memory
 CANVAS     equ STATE + 0x92         ; the small picture: device, bitmap, what the device held before
 BITMAP     equ STATE + 0x94
 BEFORE     equ STATE + 0x96
-FRAME      equ STATE + 0x98         ; rain and snow move on with every step
 ON         equ STATE + 0x99         ; 0 = not asked yet, 1 = on, 2 = off
 AT_FLOOR   equ STATE + 0x9a         ; the floor this was worked out for, 0 = none
-AT_TIME    equ STATE + 0x9c
 REAL       equ STATE + 0x9e         ; the device a square is really meant for, 0 = drawn as ever
 COLORS_OF  equ STATE + 0xa0         ; the palette
 SALT       equ STATE + 0xa2         ; other weather every time the game is started
@@ -25,6 +23,15 @@ RAW        equ STATE + 0xaa         ; 1 = the screen has 256 colors: we work on 
 TUNE       equ STATE + 0xac         ; 1 = look up our colors on the screen again, 0x100 = the first time is over
 FLIP       equ STATE + 0xae         ; its pictures begin with the upper line
 SCREEN     equ STATE + 0xb0
+TIME       equ STATE + 0xb2         ; rain and snow fall by this
+TIMER      equ STATE + 0xb4
+BACK       equ STATE + 0xb6         ; a device with the squares as they look without drops; 0 = none yet, 0xffff = no memory
+KEPT       equ STATE + 0xb8         ; its picture
+WIDE       equ STATE + 0xba         ; squares it holds; below them lie the colors of rain and snow
+TALL       equ STATE + 0xbc
+STRIP      equ STATE + 0xbe         ; 1 = put those colors there again
+PAIR       equ STATE + 0xbf         ; 1 = keep the finished square back, 2 = show it right after this one
+APART      equ 64                   ; pixels between two drops of a lane
 ROW        equ HP + 0x20             ; of the hero
 LAST       equ STATE + 0xa6         ; a square of a radius
 EDGE       equ STATE + 0xa9         ; 1 = a square past the edge of the map: no lamps, rain or snow
@@ -33,6 +40,11 @@ BUSY       equ STATE + 0xa8         ; 1 = we repaint, so the hero has to be draw
 HEAD4 equ 0                         ; in our memory: header, what the colors of the screen are called there, header, bits
 NAMES equ 0x70
 NAMED equ 0x80
+HOLD  equ 0x82                      ; a device for one square that waits, its picture and place
+HOLD_PICTURE equ 0x84
+HOLD_X equ 0x86
+HOLD_Y equ 0x88
+WAS   equ 0x8a                      ; the square the hero was shown on
 HEAD8 equ 0x90
 BITS4 equ 0x1c0
 BITS8 equ 0x3c0
@@ -53,11 +65,12 @@ ROOM  equ 0xd00
 %endmacro
 
 %ifdef PIECE_CORE ; ------------------------------------------------ in the drawing segment
-dw h_draw, h_square, h_row, e_update, e_switch, h_edge
+dw h_draw, h_square, h_row, e_update, e_switch, h_edge, e_quit
 dw ..@onscreen, ..@say
 dw ..@w_alloc, ..@w_lock, ..@w_ticks, ..@w_device, ..@w_getdc, ..@w_release, ..@w_bitmap, ..@w_caps, ..@w_palette, ..@w_select, ..@w_origin
 dw ..@w_get, ..@w_set, ..@w_use, ..@w_realize, ..@w_read, ..@w_write
-dw ..@w_bits, ..@w_store, ..@w_blit, ..@w_sample, ..@w_waiting, ..@w_visible, ..@w_mode, ..@w_fill, ..@w_again
+dw ..@w_bits, ..@w_store, ..@w_blit, ..@w_sample, ..@w_visible, ..@w_mode, ..@w_fill, ..@w_again
+dw ..@w_timer, ..@w_stop, ..@w_front, ..@w_parent, ..@w_size, ..@w_forget, ..@w_delete
 
 heading: db "TimeWeather", 0
 entry:   db "On", 0
@@ -65,7 +78,7 @@ ini:     db "CASTLE.INI", 0
 yes:     db "1", 0
 no:      db "0", 0
 hours:   db 64, 0, 76, 2, 88, 3, 132, 4, 144, 1     ; up to this part of the day: light
-%include "weather.tmp.inc"          ; palette, tables, simple, drops, lamps
+%include "weather.tmp.inc"          ; palette, tables, simple, lamps
 
 ; ---- the start of drawing one square: [bp + 0xe] square, 0xc device, 0xa kind, 8 and 6 place in the window
 h_draw:
@@ -121,17 +134,8 @@ h_square:
 .plain:
     cmp byte [BUSY], 0
     je .drawn
-    mov ax, [ROW]                    ; al = row, ah = column
-    mov dl, ah
-    sub ah, ah
-    sub dh, dh
-    shl ax, 6
-    add ax, dx
-    mov dx, ax
-    shl ax, 1
-    add ax, dx
-    add ax, MAP
-    cmp ax, [bp + 0x0f]
+    mov ax, [bp + 0x0f]
+    call hero_here
     jne .drawn
     push di
     push word 0
@@ -149,6 +153,24 @@ h_square:
     jmp SQUARE_RETURN
 %endif
 
+hero_here:                           ; ax = square -> equal when the hero stands on it
+    push bx
+    push cx
+    mov bl, [ROW]
+    sub bh, bh
+    shl bx, 6
+    mov cl, [ROW + 1]
+    sub ch, ch
+    add bx, cx
+    mov cx, bx
+    shl bx, 1
+    add bx, cx
+    add bx, MAP
+    cmp ax, bx
+    pop cx
+    pop bx
+    ret
+
 ; ---- the start of painting a row: plain ground is painted in one piece, so take over
 h_row:
     sub sp, 0x12
@@ -160,21 +182,70 @@ h_row:
     mov si, [bp + 0x0c]
     cmp si, [TOP]
     jne .tuned
+    cmp di, [LEFT]
+    jne .tuned
     mov byte [TUNE], 1
 .tuned:
-    shl si, 6
-    add si, di
-    mov ax, si
-    shl si, 1
-    add si, ax
-    add si, MAP
-.next:
+    mov al, [ROW]                    ; when the hero has moved, his old and his new square change together
+    sub ah, ah
+    shl ax, 6
+    mov dl, [ROW + 1]
+    sub dh, dh
+    add ax, dx
+    mov es, [BLOCK]
+    mov dx, [es:WAS]
+    cmp ax, dx
+    je .columns
+    push ax
+    push dx
+    mov cx, ax
+    cmp cx, dx
+    jb .first
+    mov cx, dx
+.first:
+    shr cx, 6                        ; the upper one of the two rows
+    cmp cx, [bp + 0x0c]
+    jne .apart
+    mov byte [PAIR], 1
+    call .place
+    pop ax
+    push ax
+    cmp byte [PAIR], 2               ; it waits now, unless it is out of sight
+    jne .apart
+    call .place
+.apart:
+    mov byte [PAIR], 0
+    pop dx
+    pop ax
+    mov cx, ax
+    shr cx, 6
+    cmp cx, [bp + 0x0c]
+    jne .columns
+    mov es, [BLOCK]
+    mov [es:WAS], ax
+.columns:
     cmp di, [bp + 8]
     jge .done
-    mov ax, di                       ; only what is really missing on the screen
+    mov ax, di
+    mov cx, [bp + 0x0c]
+    call .square
+    inc di
+    jmp .columns
+.place:                              ; ax = row * 64 + column
+    mov cx, ax
+    shr cx, 6
+    and ax, 0x3f
+.square:                             ; column ax, row cx: only what is really missing on the screen
+    mov si, cx
+    shl si, 6
+    add si, ax
+    mov dx, si
+    shl si, 1
+    add si, dx
+    add si, MAP
     sub ax, [LEFT]
     shl ax, 5
-    mov dx, [bp + 0x0c]
+    mov dx, cx
     sub dx, [TOP]
     shl dx, 5
     mov cx, ax
@@ -203,9 +274,7 @@ wincall w_visible
     push cs
     call DRAW_ONE
 .skip:
-    add si, 3
-    inc di
-    jmp .next
+    ret
 .done:
     pop di
     pop si
@@ -384,15 +453,13 @@ wincall w_get
     push ax
     push word [REAL]
     call realize
-    mov ax, [REAL]
-    mov si, BITS8
-    mov di, HEAD8
-    call to_device
+    call show
     pop ax
     push word [REAL]
     push ax
     call use
-    ret
+    call keep
+    jmp paints
 
 ; ---- the same with 256 colors
 raw:
@@ -406,6 +473,90 @@ raw:
     mov bx, READ
     call translate
     call extras
+    call load
+    call keep
+    mov ax, [CANVAS]
+    call hero
+    call show
+    call paints
+unload:
+    push word [CANVAS]
+    push word [BEFORE]
+    call select
+    ret
+
+show:                                ; the finished square to the window
+    mov bx, [bp + 9]
+    mov cx, [bp + 7]
+    mov ax, [REAL]
+    cmp byte [PAIR], 1
+    jne .now
+    mov es, [BLOCK]
+    mov [es:HOLD_X], bx
+    mov [es:HOLD_Y], cx
+    mov byte [PAIR], 2
+    mov ax, [es:HOLD]
+    push ax
+    push bx
+    push cx
+    neg bx
+    neg cx
+    push ax
+    push bx
+    push cx
+    call origin
+    pop cx
+    pop bx
+    pop ax
+.now:
+    push word [PAIR]
+    cmp ax, [REAL]
+    je .shown
+    pop dx
+    push word 0
+.shown:
+    push ax
+    call send
+    pop ax
+    cmp word [RAW], 0
+    jne .drawn
+    call hero
+.drawn:
+    pop dx
+    cmp dl, 2
+    jne .alone
+    mov es, [BLOCK]
+    mov bx, [es:HOLD_X]
+    mov cx, [es:HOLD_Y]
+    push word [REAL]
+    push bx
+    push cx
+    push word 32
+    push word 32
+    push word [es:HOLD]
+    push bx
+    push cx
+    call blit
+.alone:
+    ret
+
+hero:                                ; he appears together with his square, so he never blinks; ax = device
+    cmp byte [EDGE], 0
+    jne .no
+    push ax
+    mov ax, [bp + 0x0f]
+    call hero_here
+    pop ax
+    jne .no
+    push ax
+    push word 0
+    push cs
+    call HERO
+.no:
+    ret
+
+load:                                ; 256 colors: our memory to the small picture
+    mov es, [BLOCK]
     mov bx, WRITE
     call translate
     push word [BITMAP]
@@ -417,20 +568,190 @@ wincall w_store
     push word [CANVAS]
     push word [BITMAP]
     call select
-    push word [REAL]
-    push word [bp + 9]
-    push word [bp + 7]
+    ret
+
+send:                                ; the finished square to device ax, place bx, cx
+    cmp word [RAW], 0
+    je to_device
+    push ax
+    push bx
+    push cx
     push word 32
     push word 32
     push word [CANVAS]
     push word [bp + 9]
     push word [bp + 7]
+    call blit
+    ret
+
+blit:                                ; arguments: device, x, y, width, height, from device, x, y
+    push bp
+    mov bp, sp
+%assign i 18
+%rep 8
+    push word [bp + i]
+%assign i i - 2
+%endrep
     push word 0x00cc
     push word 0x0020
 wincall w_blit
-    push word [CANVAS]
-    push word [BEFORE]
+    pop bp
+    ret 16
+
+; ---- in rain and snow: remember how the square looks without drops
+keep:
+    cmp byte [SKY], 0
+    je .no
+    cmp byte [EDGE], 0
+    jne .no
+    call memory
+    jc .no
+    mov ax, [bp + 0x0f]
+    sub ax, MAP
+    sub dx, dx
+    mov cx, 3
+    div cx
+    mov cx, ax
+    shr cx, 6                        ; row
+    mov bx, ax
+    and bx, 0x3f
+    call shelf
+    mov ax, [BACK]
+    jmp send
+.no:
+    ret
+
+paints:                              ; the colors of rain and snow, when they are new
+    cmp byte [STRIP], 0
+    je .no
+    mov ax, [BACK]
+    inc ax
+    cmp ax, 2
+    jb .no
+    mov byte [STRIP], 0
+    mov es, [BLOCK]                  ; the left half has the color of rain, the right one that of snow
+    mov di, BITS8
+    mov dx, 32
+    cld
+.line:
+    mov ax, RAIN * 0x101
+    mov cx, 8
+    rep stosw
+    mov ax, SNOW * 0x101
+    mov cx, 8
+    rep stosw
+    dec dx
+    jnz .line
+    cmp word [RAW], 0
+    je .out
+    call unload
+    call load
+    push word [CANVAS]               ; send reads it where the square was drawn
+    push word 0
+    push word 0
+    call origin
+    push bp
+    sub sp, 12
+    mov bp, sp
+    mov word [bp + 9], 0
+    mov word [bp + 7], 0
+    call .out
+    add sp, 12
+    pop bp
+.no:
+    ret
+.out:
+    mov ax, [BACK]
+    sub bx, bx
+    mov cx, [TALL]
+    shl cx, 5
+    jmp send
+
+device:                              ; one of our own
+    push word 0
+wincall w_device
+    or ax, ax
+    ret
+
+picture:                             ; si = the screen, bx wide, cx high
+    push si
+    push bx
+    push cx
+wincall w_bitmap
+    ret
+
+shelf:                               ; column bx, row cx -> their pixels in that memory
+    push ax
+    push dx
+    mov ax, bx
+    sub dx, dx
+    div word [WIDE]
+    mov bx, dx
+    shl bx, 5
+    mov ax, cx
+    sub dx, dx
+    div word [TALL]
+    mov cx, dx
+    shl cx, 5
+    pop dx
+    pop ax
+    ret
+
+memory:                              ; carry when there is none
+    cmp word [BACK], 0
+    jne .asked
+    push si
+    push di
+    push es
+    dec word [BACK]
+    sub ax, ax
+    call get_device
+    mov si, ax
+    mov ax, 8
+    call .squares
+    mov [WIDE], ax
+    mov ax, 10
+    call .squares
+    mov [TALL], ax
+    mov bx, [WIDE]
+    shl bx, 5
+    mov cx, [TALL]
+    inc cx
+    shl cx, 5
+    call picture
+    mov di, ax
+    sub ax, ax
+    mov dx, si
+    call release
+    or di, di
+    jz .none
+    call device
+    jz .none
+    mov [BACK], ax
+    push ax
+    push di
     call select
+    mov [KEPT], di
+.none:
+    pop es
+    pop di
+    pop si
+.asked:
+    cmp word [BACK], 0xffff
+    je .bad
+    clc
+    ret
+.bad:
+    stc
+    ret
+.squares:                            ; as many as the screen can show, and two
+    call ability
+    add ax, 95
+    shr ax, 5
+    cmp ax, 64
+    jbe .fits
+    mov ax, 64
+.fits:
     ret
 
 translate:                           ; es = our memory, bx = table
@@ -538,6 +859,7 @@ tune:
     rep movsw
     pop ds
     mov byte [TUNE], 0
+    mov byte [STRIP], 1
     ret
 sample:                              ; di = header with the colors -> their numbers on the screen
     push word [CANVAS]
@@ -564,10 +886,10 @@ wincall w_realize
     pop bp
     ret 2
 
-to_device:                           ; ax = device, si = picture, di = header, in our memory; to the place of the square
+to_device:                           ; ax = device, bx and cx = place
     push ax
-    push word [bp + 9]
-    push word [bp + 7]
+    push bx
+    push cx
     push word 32
     push word 32
     push word 0
@@ -575,14 +897,14 @@ to_device:                           ; ax = device, si = picture, di = header, i
     push word 0
     push word 32
     push word [BLOCK]
-    push si
+    push word BITS8
     push word [BLOCK]
-    push di
+    push word HEAD8
     push word 0
 wincall w_set
     ret
 
-; ---- lamps, rain and snow
+; ---- lamps
 extras:
     cmp byte [EDGE], 0
     je .inside
@@ -596,44 +918,8 @@ extras:
     div cx
     mov di, ax                       ; row * 64 + column
     cmp byte [PHASE], 3
-    jb .sky
-    push di
+    jb .done
     call lamp
-    pop di
-.sky:
-    mov bl, [SKY]
-    sub bh, bh
-    dec bx
-    js .done
-    mov ax, di
-    shr ax, 6
-    mov dx, ax
-    shl ax, 3
-    sub ax, dx
-    mov dx, di
-    and dx, 0x3f
-    add ax, dx
-    shl dx, 1
-    add ax, dx
-    add al, [FRAME]                  ; 7 rows + 3 columns + time
-    and ax, 7
-    shl bx, 3
-    add bx, ax
-    shl bx, 1
-    mov si, [cs:bx + drops]
-    mov al, RAIN
-    cmp bx, 16
-    jb .drop
-    mov al, SNOW
-.drop:
-    mov di, [cs:si]
-    inc si
-    inc si
-    cmp di, -1
-    je .done
-    xor di, [FLIP]
-    mov [es:di + BITS8], al
-    jmp .drop
 .done:
     ret
 
@@ -940,26 +1226,378 @@ e_update:
     push ax
     push word 1
 farcall say, MESSAGE
-    mov al, 1
     call repaint
     jmp .leave
 .steady:
+    cmp word [RAW], 0
+    je .tuned
+    cmp word [PHASE], 0
+    je .tuned
+    mov ax, [WINDOW_OF]
+    call get_device
+    mov [REAL], ax
+    call tune
+    mov ax, [WINDOW_OF]
+    mov dx, [REAL]
+    call release
+    mov word [REAL], 0
+.tuned:
     cmp byte [SKY], 0
     je .leave
-    mov ax, [CLOCK]
-    cmp ax, [AT_TIME]
-    je .leave
-    mov [AT_TIME], ax
-    inc byte [FRAME]
-wincall w_waiting
-    or ax, ax
-    jnz .leave                       ; the player is in a hurry
-    sub al, al
-    call repaint
+    mov ax, [BACK]
+    inc ax
+    cmp ax, 2
+    jb .leave
+    sub al, al                       ; the hero may have stepped onto a drop
+    call fall
+    jnc .leave
+    mov ax, [WINDOW_OF]
+    call get_device
+    mov [SCREEN], ax
+    mov byte [BUSY], 1
+    mov ax, [ROW]
+    mov dl, ah
+    sub ah, ah
+    sub dh, dh
+    push ax
+    push dx
+    call paint
+    mov byte [BUSY], 0
+    mov ax, [WINDOW_OF]
+    mov dx, [SCREEN]
+    call release
 .leave:
     pop es
     popa
     retf
+
+; ---- rain and snow fall by themselves
+start:
+    cmp word [TIMER], 0
+    jne .on
+    push word 0
+    push word 0
+    push word 50
+    push cs
+    push word tick
+wincall w_timer
+    mov [TIMER], ax
+.on:
+    ret
+
+tick:                                ; called by Windows, between two commands
+    push bp
+    mov bp, sp
+    pusha
+    push ds
+    push es
+    mov ax, ss
+    mov ds, ax
+    cmp byte [ON], 1
+    jne .stop
+    cmp byte [SKY], 0
+    je .stop
+    cmp byte [PLAYING], 1
+    jne .leave
+    cmp word [REAL], 0
+    jne .leave
+    cmp byte [BUSY], 0
+    jne .leave
+    call open_air
+    jnc .leave
+    mov ax, [FLOOR]
+    inc ax
+    cmp ax, [AT_FLOOR]
+    jne .leave
+    mov ax, [BACK]
+    inc ax
+    cmp ax, 2
+    jb .leave
+wincall w_front
+    push ax
+    push word [WINDOW_OF]
+wincall w_parent
+    pop dx
+    cmp ax, dx
+    jne .leave                       ; a window of the game or another program is in front
+    mov ax, [WINDOW_OF]
+    call get_device
+    mov [SCREEN], ax
+    inc word [TIME]
+    mov al, 1
+    call fall
+    mov ax, [WINDOW_OF]
+    mov dx, [SCREEN]
+    call release
+    jmp short .leave
+.stop:
+    sub ax, ax
+    xchg ax, [TIMER]
+    push word 0
+    push ax
+wincall w_stop
+.leave:
+    pop es
+    pop ds
+    popa
+    pop bp
+    retf 10
+
+; ---- al = 1: every drop in the window moves on; 0: carry when one lies on the square of the hero
+; Drops fall in lanes, one below the other; where in its lane a drop falls is its own.
+fall:
+    push bp
+    mov bp, sp
+    sub sp, 26
+%define MODE    bp - 2
+%define LANE    bp - 4
+%define LANES   bp - 6
+%define FALLEN  bp - 8
+%define BOTTOM  bp - 10
+%define PLACE   bp - 12
+%define STEP    bp - 14
+%define WINDOWS_TALL bp - 20
+%define WINDOWS_WIDE bp - 22
+%define SKIPPED bp - 16
+    sub ah, ah
+    mov [MODE], ax
+    mov word [SKIPPED], 0
+    push word [WINDOW_OF]
+    lea ax, [bp - 26]
+    push ss
+    push ax
+wincall w_size
+    mov ax, [LEFT]
+    dec ax
+    mov word [STEP], 2
+    cmp byte [SKY], 1
+    jne .snow
+    mov word [STEP], 8
+    mov dx, [TOP]
+    shr dx, 2
+    add ax, dx                       ; rain falls a little to the left
+.snow:
+    mov [LANE], ax
+    mov ax, [WINDOWS_WIDE]
+    shr ax, 5
+    mov dx, [WINDOWS_TALL]
+    shr dx, 7
+    add ax, dx
+    add ax, 3
+    mov [LANES], ax
+    mov ax, [TOP]
+    shl ax, 5
+    add ax, [WINDOWS_TALL]
+    add ax, [STEP]
+    mov [BOTTOM], ax
+.lane:
+    imul ax, [LANE], 0x4e35
+    mov al, ah
+    and ax, APART - 4
+    mov cx, ax
+    mov ax, [TIME]
+    mul word [STEP]
+    add ax, cx
+    mov [FALLEN], ax
+    mov dx, [TOP]
+    shl dx, 5
+    sub ax, dx
+    and ax, APART - 1
+    add dx, ax
+.drop:
+    cmp dx, [BOTTOM]
+    jge .next
+    mov ax, [FALLEN]                 ; the same number as long as it falls
+    sub ax, dx
+    shr ax, 6
+    imul ax, ax, 0x6255
+    imul cx, [LANE], 0x3619
+    add ax, cx
+    mov cx, ax
+    shr cx, 7
+    xor ax, cx
+    imul ax, ax, 0x4e35
+    mov [PLACE], ax
+    push dx
+    cmp byte [MODE], 0
+    je .new
+    sub dx, [STEP]                   ; away from where it was
+    call where
+    jc .gone
+    mov ax, 2
+    mov dx, 4
+    cmp byte [SKY], 1
+    je .wipe
+    mov dx, ax
+.wipe:
+    call dab
+.gone:
+    pop dx
+    push dx
+.new:
+    call where
+    jc .done
+    cmp byte [MODE], 0
+    je .done
+    sub bx, bx
+    mov cx, [TALL]
+    shl cx, 5
+    cmp byte [SKY], 1
+    jne .flake
+    push si
+    push di
+    push bx
+    push cx
+    inc si
+    mov ax, 1
+    mov dx, 2
+    call dab
+    pop cx
+    pop bx
+    pop di
+    pop si
+    add di, 2
+    mov ax, 1
+    mov dx, 2
+    call dab
+    jmp short .done
+.flake:
+    mov bx, 16
+    mov ax, 2
+    test byte [PLACE], 3
+    jnz .large
+    dec ax
+.large:
+    mov dx, ax
+    call dab
+.done:
+    pop dx
+    add dx, APART
+    jmp .drop
+.next:
+    inc word [LANE]
+    dec word [LANES]
+    jnz .lane
+    cmp word [SKIPPED], 1
+    cmc                              ; carry when it is 1
+    mov sp, bp
+    pop bp
+    ret
+
+dab:                                 ; from bx, cx in our memory to si, di in the window; ax wide, dx high
+    push word [SCREEN]
+    push si
+    push di
+    push ax
+    push dx
+    push word [BACK]
+    push bx
+    push cx
+    call blit
+    ret
+
+where:                               ; a drop at height dx -> si, di in the window, bx, cx in our memory; carry: not to be seen
+    mov bl, [PLACE + 1]
+    and bx, 0x1e
+    mov ax, dx
+    shr ax, 2
+    cmp byte [SKY], 1
+    jne .snow
+    and al, 0xfe
+    sub bx, ax
+    jmp short .across
+.snow:
+    add ax, bx                       ; to and fro
+    and ax, 15
+    cmp al, 8
+    jb .to
+    xor al, 15
+.to:
+    and al, 0xfe
+    add bx, ax
+.across:
+    mov ax, [LANE]
+    shl ax, 5
+    add bx, ax                       ; bx, dx = pixel on the map
+    mov si, [LEFT]
+    shl si, 5
+    neg si
+    add si, bx
+    cmp si, [WINDOWS_WIDE]
+    jae .no
+    mov di, [TOP]
+    shl di, 5
+    neg di
+    add di, dx
+    cmp di, [WINDOWS_TALL]
+    jae .no
+    mov ax, bx
+    mov cx, dx
+    shr ax, 5
+    shr cx, 5
+    cmp ax, [COLUMNS]
+    jae .no
+    cmp cx, [ROWS]
+    jae .no
+    cmp cl, [ROW]
+    jne .free
+    cmp al, [ROW + 1]
+    je .hero
+.free:
+    push bx
+    mov bx, ax
+    call shelf
+    pop ax
+    and ax, 31
+    add bx, ax
+    mov ax, dx
+    and ax, 31
+    add cx, ax
+    clc
+    ret
+.hero:
+    mov word [SKIPPED], 1
+.no:
+    stc
+    ret
+
+; ---- the game ends: Windows does not tidy up pictures by itself
+e_quit:
+    pusha
+    push es
+    mov ax, [BACK]
+    inc ax
+    cmp ax, 2
+    jb .small
+    dec ax
+    mov si, [KEPT]
+    call .away
+    mov word [BACK], 0xffff
+.small:
+    cmp word [COLORS_OF], 0
+    je .none
+    mov ax, [CANVAS]
+    mov si, [BITMAP]
+    call .away
+    mov es, [BLOCK]
+    mov ax, [es:HOLD]
+    mov si, [es:HOLD_PICTURE]
+    call .away
+    mov si, [COLORS_OF]
+    call .object
+    mov byte [ON], 2
+    mov word [COLORS_OF], 0
+.none:
+    pop es
+    popa
+    retf
+.away:                               ; device ax and its picture si
+    push ax
+wincall w_forget
+.object:
+    push si
+wincall w_delete
+    ret
 
 ; ---- the player turns it on or off -> ax = 1 or 2; argument: 1 = a game is on
 e_switch:
@@ -996,7 +1634,6 @@ wincall w_write
     je .paint
     call look
 .paint:
-    mov al, 1
     call repaint
 .done:
     mov al, [ON]
@@ -1098,6 +1735,7 @@ look:
 .many:
     push ds
     mov byte [TUNE], 1
+    mov byte [STRIP], 1
     push cs
     pop ds
     mov si, ax
@@ -1106,6 +1744,10 @@ look:
     cld
     rep movsw
     pop ds
+    cmp byte [SKY], 0
+    je .dry
+    call start
+.dry:
     pop es
     popa
     ret
@@ -1117,15 +1759,9 @@ chance:                              ; di -> al = 0 to 255
     sub ah, ah
     ret
 
-; ---- al = 1: every square in the window, 0: every eighth
+; ---- every square in the window
 repaint:
-    push bp
-    mov bp, sp
-    sub sp, 2
-    mov [bp - 2], ax
     mov byte [BUSY], 1
-    or al, al
-    jz .some
     push ds                          ; the buildings are painted again, too
     pop es
     mov di, PAINTED
@@ -1133,7 +1769,6 @@ repaint:
     sub ax, ax
     cld
     rep stosw
-.some:
     mov ax, [WINDOW_OF]
     call get_device
     mov [SCREEN], ax
@@ -1150,16 +1785,6 @@ farcall onscreen, ONSCREEN
     pop cx
     or ax, ax
     jz .end_of_row
-    cmp byte [bp - 2], 0
-    jne .paint
-    mov al, cl
-    shl al, 1
-    add al, cl
-    add al, dl
-    add al, [FRAME]
-    test al, 7
-    jnz .next
-.paint:
     push cx
     push dx
     push cx
@@ -1167,7 +1792,6 @@ farcall onscreen, ONSCREEN
     call paint
     pop dx
     pop cx
-.next:
     inc dx
     cmp dx, 64
     jb .column
@@ -1182,16 +1806,11 @@ farcall onscreen, ONSCREEN
     mov dx, [SCREEN]
     call release
     mov byte [BUSY], 0
-    cmp byte [bp - 2], 0
-    je .ready
     push word [WINDOW_OF]            ; past the edge of the map, too
     push word 0
     push word 0
     push word 0
 wincall w_again
-.ready:
-    mov sp, bp
-    pop bp
     ret
 
 paint:                               ; arguments: row, column; [SCREEN] = device
@@ -1277,18 +1896,27 @@ wincall w_lock
     cmp cx, 16
     jb .head
     mov byte [es:HEAD8 + 32], COLORS
-    push word 0
-wincall w_device
-    or ax, ax
+    call device
     jz .broken
     mov [CANVAS], ax
     sub ax, ax                       ; the screen
     call get_device
     mov si, ax
+    call device
+    jz .broken
+    mov es, [BLOCK]
+    mov [es:HOLD], ax
+    mov bx, 32
+    mov cx, bx
+    call picture
+    mov es, [BLOCK]
+    mov [es:HOLD_PICTURE], ax
+    push word [es:HOLD]
     push ax
-    push word 32
-    push word 32
-wincall w_bitmap
+    call select
+    mov bx, 32
+    mov cx, bx
+    call picture
     mov [BITMAP], ax
     mov ax, 12
     call ability
@@ -1384,6 +2012,16 @@ farcall core_update, E_UPDATE
     dec bp
     jmp COMMAND_RETURN
 %endif
+%endif
+
+%ifdef PIECE_QUIT ; ------------------------------------------------ the window of the game is gone
+dw quit
+dw ..@core_quit
+quit:
+farcall core_quit, E_QUIT
+    sub ax, ax
+    push ax
+    jmp QUIT_RETURN
 %endif
 
 %ifdef PIECE_MENU ; ------------------------------------------------ the menu: si = command

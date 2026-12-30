@@ -19,7 +19,7 @@ from assembler import Library
 from compose import OPTIONS, THEMES, base_name, complete, compose
 from options import KEEP
 
-VERSION = 'v2.3'
+VERSION = 'v2.4'
 SETUP = 'Redone Setup'                          # folder with the original games and the choice
 CHOICE = 'choice.json'
 PARTS = {1: 'Part 1 - A Question of Vengeance', 2: "Part 2 - Lifthransir's Bane"}

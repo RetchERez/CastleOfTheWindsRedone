@@ -2,7 +2,7 @@
 
 Fourteen options for both adventures of the original Win16 *Castle of the Winds* v1.1A, by **RetchERezzed**. One Setup installs any mix of them, with a picture and a short text for each.
 
-[Download Redone v2.3](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.3)
+[Download Redone v2.4](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v2.4)
 
 ![The original and the new pictures](screenshots/v2.3/before-and-after.png)
 
@@ -33,7 +33,7 @@ Everything except Darkness is on unless you change it.
 | --- | --- |
 | **More Monsters** | 25 new enemies in Part I and 40 in Part II |
 | **Side Quests** | 9 quests in Part I and 10 in Part II, all from new people. Needs Classes and Skills |
-| **Time & Weather** | Day and night outside, lit windows, chimney smoke, and light rain or snow now and then. Nothing changes indoors or below ground |
+| **Time & Weather** | Day and night outside, lit windows, chimney smoke, and now and then light rain or snow that falls by itself. Nothing changes indoors or below ground |
 | **Darkness** | You need a torch in the dungeons. Torches burn out, stack and are sold in shops. Off unless you choose it, and you can switch it on or off in the File menu |
 
 ### Look, sound and controls
@@ -43,6 +43,8 @@ Everything except Darkness is on unless you change it.
 | **Graphics Overhaul** | Brick walls in castles, dark rock in caves, mountains outside, new doors, furniture and traps, and better outdoor textures, buildings, monsters and icons. Unexplored places are black. The dungeon floors are the original ones |
 | **Enhanced Audio** | A full score with boss themes, sound effects and ambience, each with its own volume |
 | **WASD Controls** | Walk with W, A, S and D. The arrow keys and number pad still work |
+
+![Rain and snow by day and by night](screenshots/v2.4/weather.gif)
 
 There are three window themes: Classic, Warm Stone and Dark Slate. More pictures: [screenshots](screenshots/v2.3)
 
@@ -117,7 +119,7 @@ Edit `AUDIOMOD\AUDIO.INI` beside each game to set Music, Effects and Ambience fr
 
 - v2.x was tested with scripts and short sessions in Windows 3.1. Nobody has played it from start to finish yet
 - With everything on, the game is easier than the original, because heroes grow stronger and monsters do not
-- What was tested, and what was not: [v2.3](docs/verification/Redone-v2.3.md), [v2.2](docs/verification/Redone-v2.2.md), [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
+- What was tested, and what was not: [v2.4](docs/verification/Redone-v2.4.md), [v2.3](docs/verification/Redone-v2.3.md), [v2.2](docs/verification/Redone-v2.2.md), [v2.1](docs/verification/Redone-v2.1.md), [v2.0](docs/verification/Redone-v2.0.md)
 - [How to build it](docs/Building.md)
 - The separate v1.3 mods remain on the [v1.3 release page](https://github.com/RetchERez/CastleOfTheWindsRedone/releases/tag/redone-v1.3)
 - Older test records: [v1.3](docs/verification/Redone-v1.3.md), [v1.2](docs/verification/Redone-v1.2.md), [v1.1](docs/verification/Redone-v1.1.md), [v1.0](docs/verification/Redone-v1.0.md)

@@ -9,7 +9,6 @@ PALETTE = ((0, 0, 0), (128, 0, 0), (0, 128, 0), (128, 128, 0), (0, 0, 128), (128
            (128, 128, 128), (255, 0, 0), (0, 255, 0), (255, 255, 0), (0, 0, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255))
 DAYTIMES = ('day', 'dawn', 'dusk', 'evening', 'night')
 SKIES = ('clear', 'rain', 'snow')
-VARIANTS = 8
 # how much of each color stays (red, green, blue), and how much of its brightness turns into the color of the light
 LIGHT = {'day': ((1, 1, 1), 0, (0, 0, 0)),
          'dawn': ((.88, .78, .86), .20, (255, 190, 200)),
@@ -49,22 +48,6 @@ def solid(daytime):
         dark = [K, GRAY, GREEN, GRAY, NAVY, PURPLE, TEAL, GRAY, K, PURPLE, TEAL, SILVER, BLUE, PURPLE, TEAL, SILVER]
     numbers = (dark if daytime in ('evening', 'night') else list(range(16))) + list(range(16)) * 2 + [YELLOW, OLIVE, RED, SILVER, WHITE]
     return [PALETTE[number] for number in numbers]
-
-
-def drops(sky, variant):
-    """{(x, y): number of the color} of the few drops or flakes on one square."""
-    dice, dots = random.Random(f'{sky}{variant}'), {}
-    if sky == 'rain':
-        for _ in range((1, 2, 1, 2, 1, 1, 2, 1)[variant]):
-            x, y = dice.randrange(3, 30), dice.randrange(1, 26)
-            for i in range(4):
-                dots[x - i // 2, y + i] = RAIN
-    elif sky == 'snow':
-        for i in range((2, 1, 2, 3, 1, 2, 2, 1)[variant]):
-            x, y = dice.randrange(1, 30), dice.randrange(1, 30)
-            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)) if i == 0 else ((0, 0),):
-                dots[x + dx, y + dy] = SNOW
-    return dots
 
 
 # ---- buildings: lamps in windows (x, y, width, height), light from a door (x, y, radius), fires; and chimneys that get smoke
